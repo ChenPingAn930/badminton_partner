@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>com.badminton</groupId>
+        <artifactId>badminton-platform</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    
+    <artifactId>badminton-client</artifactId>
+    <packaging>jar</packaging>
+    
+    <name>badminton-client</name>
+    <description>C端模块 - 提供移动端用户的业务接口</description>
+    
+    <dependencies>
+        <!-- 公共模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-database</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-rabbitmq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-security</artifactId>
+        </dependency>
+        
+        <!-- 服务模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-user</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-game</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-court</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-order</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-notification</artifactId>
+        </dependency>
+        
+        <!-- SpringBoot Web -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        
+        <!-- Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.24</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+    
+</project>

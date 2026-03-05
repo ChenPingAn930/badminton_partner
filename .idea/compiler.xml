@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile default="true" name="Default" enabled="true" />
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="badminton-common-redis" />
+        <module name="badminton-service-court" />
+        <module name="badminton-service-notification" />
+        <module name="badminton-api" />
+        <module name="badminton-service-order" />
+        <module name="badminton-service-user" />
+        <module name="badminton-common-core" />
+        <module name="badminton-common-database" />
+        <module name="badminton-client" />
+        <module name="badminton-common-security" />
+        <module name="badminton-service-game" />
+        <module name="badminton-common-rabbitmq" />
+      </profile>
+    </annotationProcessing>
+  </component>
+</project>

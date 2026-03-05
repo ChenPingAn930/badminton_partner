@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.badminton.service.game.mapper.GameMapper">
+    <update id="join">
+        <!-- 第一步：锁定约球记录（排他锁，其他事务必须等待） -->
+        <selectKey keyProperty="ignored" resultType="java.lang.String" order="BEFORE">
+            SELECT id FROM game_invites WHERE id = #{inviteId} FOR UPDATE
+        </selectKey>
+        
+        <!-- 第二步：插入参与者记录（在锁保护下） -->
+        INSERT INTO game_participants (invite_id, user_id, join_time, status)
+        VALUES (#{inviteId}, #{userId}, NOW(), 1);
+        
+        <!-- 第三步：更新人数（关键：带条件检查，防止超卖） -->
+        <!-- 如果约球已满员，此 UPDATE 不会影响任何行，返回 0 -->
+        UPDATE game_invites
+        SET current_participants = current_participants + 1,
+            updated_at = NOW()
+        WHERE id = #{inviteId}
+          AND current_participants &lt; max_participants;
+    </update>
+
+</mapper>

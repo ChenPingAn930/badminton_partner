@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>com.badminton</groupId>
+        <artifactId>badminton-platform</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    
+    <artifactId>badminton-api</artifactId>
+    <packaging>jar</packaging>
+    
+    <name>badminton-api</name>
+    <description>统一API接口层 - 对外暴露RESTful API，后期演变为Spring Cloud Gateway</description>
+    
+    <dependencies>
+        <!-- SpringBoot Web -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        
+        <!-- 管理端模块已移除 -->
+        
+        <!-- C端模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-client</artifactId>
+        </dependency>
+        
+        <!-- 公共安全模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-security</artifactId>
+        </dependency>
+        
+        <!-- 用户服务模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-user</artifactId>
+        </dependency>
+        
+        <!-- 约球服务模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-game</artifactId>
+        </dependency>
+        
+        <!-- 场馆服务模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-court</artifactId>
+        </dependency>
+        
+        <!-- 订单服务模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-order</artifactId>
+        </dependency>
+        
+        <!-- 通知服务模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-service-notification</artifactId>
+        </dependency>
+        
+        <!-- 公共数据库模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-database</artifactId>
+        </dependency>
+        
+        <!-- 公共Redis模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-redis</artifactId>
+        </dependency>
+        
+        <!-- 公共RabbitMQ模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-rabbitmq</artifactId>
+        </dependency>
+        
+        <!-- 公共核心模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-core</artifactId>
+        </dependency>
+    </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>2.7.14</version>
+                <configuration>
+                    <mainClass>com.badminton.api.BadmintonClientApplication</mainClass>
+                    <layout>ZIP</layout>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>com.badminton.api.BadmintonClientApplication</mainClass>
+                    <arguments>
+                        <argument>--spring.profiles.active=client</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+    
+</project>

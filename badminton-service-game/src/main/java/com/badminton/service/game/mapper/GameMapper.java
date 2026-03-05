@@ -1,0 +1,15 @@
+package com.badminton.service.game.mapper;
+
+import com.badminton.service.game.entity.GameComment;
+import com.badminton.service.game.entity.GameInvite;
+import com.badminton.service.game.entity.GameParticipant;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+@Mapper
+public interface GameMapper extends BaseMapper<GameInvite> {
+
+    //加入约球 - 返回受影响的行数
+    Integer join(@Param("inviteId") Long inviteId, @Param("userId") Long userId);
+}

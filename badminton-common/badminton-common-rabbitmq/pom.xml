@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    
+    <parent>
+        <groupId>com.badminton</groupId>
+        <artifactId>badminton-common</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    
+    <artifactId>badminton-common-rabbitmq</artifactId>
+    <packaging>jar</packaging>
+    
+    <name>badminton-common-rabbitmq</name>
+    <description>RabbitMQ公共模块 - 消息队列配置、生产者、消费者基类</description>
+    
+    <dependencies>
+        <!-- 核心公共模块 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-core</artifactId>
+        </dependency>
+        
+        <!-- SpringBoot RabbitMQ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
+    
+</project>

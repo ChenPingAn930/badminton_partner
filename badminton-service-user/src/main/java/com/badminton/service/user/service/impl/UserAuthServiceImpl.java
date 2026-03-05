@@ -1,0 +1,130 @@
+package com.badminton.service.user.service.impl;
+
+import com.badminton.common.core.exception.BusinessException;
+import com.badminton.service.user.domain.dto.UserLoginDTO;
+import com.badminton.service.user.domain.vo.LoginVO;
+import com.badminton.service.user.entity.User;
+import com.badminton.service.user.mapper.UserMapper;
+import com.badminton.service.user.service.UserAuthService;
+import com.badminton.service.user.util.PasswordUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.badminton.common.security.jwt.JwtUtil;
+
+import java.util.UUID;
+
+/**
+ * 用户认证服务实现类
+ * 负责用户登录、注册等认证相关功能
+ */
+@Service
+public class UserAuthServiceImpl implements UserAuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserAuthServiceImpl.class);
+
+    @Autowired
+    private UserMapper userMapper;
+    
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    /**
+     * 用户登录
+     */
+    @Override
+    public LoginVO login(UserLoginDTO loginDTO) {
+        log.info("用户登录");
+        
+        // 1. 校验用户名提交的账户密码是否为空
+        // 同时判断：null、空字符串、全空格
+        if (loginDTO.getPhone() == null) {
+            throw new IllegalArgumentException("手机号不能为空");
+        }
+        if (loginDTO.getPassword() == null || loginDTO.getPassword().length() == 0) {
+            throw new BusinessException("密码不能为空");
+        }
+        
+        // 2. 从数据库查询用户
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
+        wrapper.eq("phone", loginDTO.getPhone());
+        User user = userMapper.selectOne(wrapper);
+        
+        // 3. 校验用户是否存在
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+        
+        // 4. 校验密码
+        // 使用 BCrypt 验证密码
+        if (!PasswordUtil.matches(loginDTO.getPassword(), user.getPassword())) {
+            throw new BusinessException("密码错误");
+        }
+        
+        // 5. 返回登录信息
+        log.info("用户登录成功");
+        LoginVO loginVO = new LoginVO();
+        // 登录成功，生成 token
+        String token = jwtUtil.generateToken(user.getUserKey());
+        loginVO.setToken("Bearer " + token);
+        BeanUtils.copyProperties(user, loginVO);
+        
+        return loginVO;
+    }
+
+    /**
+     * 用户注册
+     */
+    @Override
+    public LoginVO register(UserLoginDTO registerDTO) {
+        log.info("用户注册");
+        
+        // 1. 校验用户名提交的账户密码是否为空
+        if (registerDTO.getPhone() == null) {
+            throw new IllegalArgumentException("手机号不能为空");
+        }
+        if (registerDTO.getPassword() == null || registerDTO.getPassword().length() == 0) {
+            throw new BusinessException("密码不能为空");
+        }
+        
+        // 2. 校验用户名是否存在
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
+        wrapper.eq("phone", registerDTO.getPhone());
+        User user = userMapper.selectOne(wrapper);
+        
+        if (user != null) {
+            throw new BusinessException("用户已存在");
+        }
+        
+        // 3. 创建用户
+        user = new User();
+        // 设置手机号
+        user.setPhone(String.valueOf(registerDTO.getPhone()));
+        // 设置密码
+        user.setPassword(PasswordUtil.encode(registerDTO.getPassword()));
+        // 设置用户名
+        user.setNickname("用户" + registerDTO.getPhone());
+        // 设置用户中羽等级
+        user.setBadmintonLevel(0);
+        // 设置用户状态
+        user.setStatus(1);
+        // 设置用户 Key uuid
+        String userKeyWithoutDash = UUID.randomUUID().toString().replace("-", "");
+        user.setUserKey(userKeyWithoutDash);
+        // 插入用户（会自动填充 createdAt 和 updatedAt）
+        int insert = userMapper.insert(user);
+        
+        // 4. 返回登录信息
+        log.info("用户注册成功，userId: {}", user.getId());
+        LoginVO loginVO = new LoginVO();
+        // 生成 token
+        String token = jwtUtil.generateToken(user.getUserKey());
+        loginVO.setToken("Bearer " + token);
+        
+        return loginVO;
+    }
+}
