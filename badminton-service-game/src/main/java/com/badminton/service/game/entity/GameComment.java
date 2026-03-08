@@ -4,73 +4,25 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.badminton.common.database.entity.BaseEntity;
+import lombok.Data;
 
 /**
  * 约球评论表
  */
+@Data
 @TableName("game_comments")
 public class GameComment extends BaseEntity {
-    
+    // 主键
     @TableId(type = IdType.AUTO)
     private Long id;
-    
+    // 约球ID
     private Long inviteId;
-    
+    // 用户ID
     private Long userId;
-    
+    // 父评论ID
     private Long parentId;
-    
+    // 回复的用户ID
     private Long replyToUserId;
-    
+    // 评论内容
     private String content;
-    
-    // Getter和Setter方法
-    public Long getId() {
-        return id;
-    }
-    
-    public void setId(Long id) {
-        this.id = id;
-    }
-    
-    public Long getInviteId() {
-        return inviteId;
-    }
-    
-    public void setInviteId(Long inviteId) {
-        this.inviteId = inviteId;
-    }
-    
-    public Long getUserId() {
-        return userId;
-    }
-    
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-    
-    public Long getParentId() {
-        return parentId;
-    }
-    
-    public void setParentId(Long parentId) {
-        this.parentId = parentId;
-    }
-    
-    public Long getReplyToUserId() {
-        return replyToUserId;
-    }
-    
-    public void setReplyToUserId(Long replyToUserId) {
-        this.replyToUserId = replyToUserId;
-    }
-    
-    public String getContent() {
-        return content;
-    }
-    
-    public void setContent(String content) {
-        this.content = content;
-    }
-    
 }

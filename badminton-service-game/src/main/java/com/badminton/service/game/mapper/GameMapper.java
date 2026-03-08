@@ -12,4 +12,8 @@ public interface GameMapper extends BaseMapper<GameInvite> {
 
     //加入约球 - 返回受影响的行数
     Integer join(@Param("inviteId") Long inviteId, @Param("userId") Long userId);
+
+    //退出约球 - 使用行锁防止并发问题
+    Integer quit(@Param("inviteId") Long inviteId, @Param("userId") Long userId);
+
 }

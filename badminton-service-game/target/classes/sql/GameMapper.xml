@@ -20,4 +20,25 @@
           AND current_participants &lt; max_participants;
     </update>
 
+    <!-- 退出约球 - 使用行锁防止并发问题 -->
+    <update id="quit">
+        <!-- 第一步：锁定约球记录（排他锁，其他事务必须等待） -->
+        <selectKey keyProperty="ignored" resultType="java.lang.String" order="BEFORE">
+            SELECT id FROM game_invites WHERE id = #{inviteId} FOR UPDATE
+        </selectKey>
+        
+        <!-- 第二步：更新参与者状态为已退出 -->
+        UPDATE game_participants
+        SET status = 2
+        WHERE invite_id = #{inviteId}
+          AND user_id = #{userId}
+          AND status = 1;
+        
+        <!-- 第三步：减少约球人数（关键：带条件检查，防止负数） -->
+        UPDATE game_invites
+        SET current_participants = current_participants - 1
+        WHERE id = #{inviteId}
+          AND current_participants &gt; 0;
+    </update>
+
 </mapper>

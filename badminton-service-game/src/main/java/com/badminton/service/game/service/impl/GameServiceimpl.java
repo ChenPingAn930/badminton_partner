@@ -14,6 +14,7 @@ import com.badminton.common.core.result.PageResult;
 import com.badminton.common.core.util.CityCodeUtil;
 import com.badminton.common.core.util.RegionInfo;
 import com.badminton.service.game.domain.dto.GameInviteListQueryDTO;
+import com.badminton.service.game.domain.dto.MyPublishedGamesQueryDTO;
 import com.badminton.service.game.domain.vo.GameInviteVO;
 import com.badminton.service.game.entity.GameInvite;
 import com.badminton.service.game.mapper.GameMapper;
@@ -437,24 +438,10 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         }
         //3.退出约球
         //3.1 删除加入的记录 要求是 1.在 game_participants 表中满足 userid=user.id 2.invite_id=inviteId 然后吧状态修改为 2
-        LambdaQueryWrapper<GameParticipant> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(GameParticipant::getUserId, user.getId())
-               .eq(GameParticipant::getInviteId, inviteId);
-        GameParticipant participant = gameParticipantMapper.selectOne(wrapper);
-        if (participant == null) {
-            throw new BusinessException("您未参加该约球");
-        }
-        participant.setStatus(2); // 2 表示已退出
-        int update = gameParticipantMapper.updateById(participant);
-        
-        // 3.2 修改约球人数 - 使用 FOR UPDATE 防止超卖
-        gameInvite = gameMapper.selectById(inviteId); // 重新获取最新数据
-        if (gameInvite.getCurrentParticipants() > 0) {
-            gameInvite.setCurrentParticipants(gameInvite.getCurrentParticipants() - 1);
-            int updateCount = gameMapper.updateById(gameInvite);
-            if (updateCount <= 0) {
-                throw new BusinessException("退出失败，人数更新失败");
-            }
+        // 使用行锁防止并发问题 - 调用 Mapper 的 quit 方法（包含 FOR UPDATE 锁）
+        Integer affectedRows = gameMapper.quit(inviteId, user.getId());
+        if (affectedRows <= 0) {
+            throw new BusinessException("退出失败，您未参加该约球或已退出");
         }
         
         //4.通知发起者，用户退出了约球
@@ -473,6 +460,6 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             // 通知失败不影响主流程，继续执行
         }
         //5.返回结果
-        return update;
+        return affectedRows;
     }
 }

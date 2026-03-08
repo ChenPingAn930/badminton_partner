@@ -49,7 +49,7 @@ public interface GameService {
     /**
      * 退出约球
      *
-     * @param inviteId 约球ID
+     * @param inviteId 约球 ID
      * @return 是否成功
      */
     Integer quit(String token, Long inviteId);

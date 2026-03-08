@@ -88,18 +88,18 @@ public class JwtUtil {
                 .compact();
     }
     
-    /**
-     * 从token中获取用户ID
-     */
-    public Long getUserIdFromToken(String token) {
-        try {
-            Claims claims = getClaimsFromToken(token);
-            return Long.valueOf(claims.get(CLAIM_KEY_USER_ID).toString());
-        } catch (Exception e) {
-            log.error("从token中获取用户ID失败", e);
-            return null;
-        }
-    }
+//    /**
+//     * 从token中获取用户ID
+//     */
+//    public Long getUserIdFromToken(String token) {
+//        try {
+//            Claims claims = getClaimsFromToken(token);
+//            return Long.valueOf(claims.get(CLAIM_KEY_USER_ID).toString());
+//        } catch (Exception e) {
+//            log.error("从token中获取用户ID失败", e);
+//            return null;
+//        }
+//    }
 
     /**
      * 从token中获取用户标识
