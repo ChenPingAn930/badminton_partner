@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.badminton.service.user.mapper.UserMapper">
-    <select id="selectTimeoutOnlineUsers" resultType="com.badminton.service.user.entity.User">
+<mapper namespace="com.badminton.common.database.mapper.UserMapper">
+    <select id="selectTimeoutOnlineUsers" resultType="com.badminton.common.database.entity.User">
         SELECT id, online_status, last_heartbeat_time
         FROM users
         WHERE online_status = 1
