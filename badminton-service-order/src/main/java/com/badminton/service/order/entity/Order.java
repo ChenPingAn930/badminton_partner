@@ -30,7 +30,7 @@ public class Order extends BaseEntity {
     private String startTime;
     
     private String endTime;
-    
+    // 订单总价
     private BigDecimal totalPrice;
     
     private Integer status;
