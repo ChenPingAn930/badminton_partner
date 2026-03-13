@@ -1,10 +1,13 @@
 package com.badminton.client.controller;
 
+import com.badminton.common.core.result.PageResult;
 import com.badminton.common.core.result.Result;
 import com.badminton.service.user.domain.dto.UpdatePasswordDTO;
 import com.badminton.service.user.domain.dto.UserLoginDTO;
 import com.badminton.service.user.domain.dto.UserUpdateDTO;
+import com.badminton.service.user.domain.dto.MyBookingQueryDTO;
 import com.badminton.service.user.domain.vo.LoginVO;
+import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
 import com.badminton.service.user.service.UserAuthService;
 import com.badminton.service.user.service.UserProfileService;
@@ -82,5 +85,17 @@ public class UserController {
         log.info("修改密码");
         Integer profile = userProfileService.updatePassword(token,updatePasswordDTO);
         return Result.success("修改密码成功", profile);
+    }
+
+    /**
+     * 我的预约列表
+     * 我的预约列表接口路径：GET /client/v1/user/booking/list
+     */
+    @GetMapping("/booking/list")
+    public Result<PageResult<MyBookingVO>> getMyBookingList(@RequestHeader("Authorization") String token,
+                                                            @ModelAttribute MyBookingQueryDTO queryDTO) {
+        log.info("获取我的预约列表，查询条件：{}", queryDTO);
+        PageResult<MyBookingVO> bookingList = userProfileService.getMyBookingList(token, queryDTO);
+        return Result.success("操作成功", bookingList);
     }
 }

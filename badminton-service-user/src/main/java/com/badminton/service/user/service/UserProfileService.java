@@ -1,7 +1,10 @@
 package com.badminton.service.user.service;
 
+import com.badminton.common.core.result.PageResult;
 import com.badminton.service.user.domain.dto.UpdatePasswordDTO;
 import com.badminton.service.user.domain.dto.UserUpdateDTO;
+import com.badminton.service.user.domain.dto.MyBookingQueryDTO;
+import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
 
 /**
@@ -33,4 +36,12 @@ public interface UserProfileService {
      * @return 更新结果
      */
     Integer updatePassword(String token, UpdatePasswordDTO updatePasswordDTO);
+
+    /**
+     * 获取我的预约列表
+     * @param token 用户 token
+     * @param queryDTO 查询条件
+     * @return 预约列表分页结果
+     */
+    PageResult<MyBookingVO> getMyBookingList(String token, MyBookingQueryDTO queryDTO);
 }

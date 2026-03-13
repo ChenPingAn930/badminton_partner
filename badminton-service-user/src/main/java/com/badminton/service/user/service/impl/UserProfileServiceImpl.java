@@ -1,21 +1,35 @@
 package com.badminton.service.user.service.impl;
 
 import com.badminton.common.core.exception.BusinessException;
+import com.badminton.common.security.jwt.JwtUtil;
+import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.user.domain.dto.UpdatePasswordDTO;
 import com.badminton.service.user.domain.dto.UserUpdateDTO;
+import com.badminton.service.user.domain.dto.MyBookingQueryDTO;
+import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
 import com.badminton.common.database.entity.User;
+import com.badminton.common.database.entity.CourtBooking;
+import com.badminton.common.database.entity.Court;
+import com.badminton.common.database.entity.CourtCourt;
 import com.badminton.common.database.mapper.UserMapper;
+import com.badminton.common.database.mapper.CourtBookingMapper;
+import com.badminton.common.database.mapper.CourtMapper;
+import com.badminton.common.database.mapper.CourtCourtMapper;
 import com.badminton.service.user.service.UserProfileService;
 import com.badminton.service.user.util.PasswordUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.badminton.common.core.result.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.badminton.common.security.jwt.JwtUtil;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 用户资料服务实现类
@@ -32,6 +46,18 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private UserQueryUtil userQueryUtil;
+
+    @Autowired
+    private CourtBookingMapper courtBookingMapper;
+
+    @Autowired
+    private CourtMapper courtMapper;
+
+    @Autowired
+    private CourtCourtMapper courtCourtMapper;
+
     /**
      * 获取用户信息
      */
@@ -39,23 +65,8 @@ public class UserProfileServiceImpl implements UserProfileService {
     public UserProfileVO getProfile(String token) {
         log.info("获取用户信息");
         
-        // 解析 token 获取 userKey（JwtUtil 会自动去掉 Bearer 前缀）
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        
-        if (StringUtils.isBlank(userKey)) {
-            throw new BusinessException("未登录或登录已过期");
-        }
-        
-        log.info("user_key: {}", userKey);
-        
-        // 根据 user_key 查询用户
-        QueryWrapper<User> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_key", userKey);
-        User user = userMapper.selectOne(wrapper);
-        
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
+        // 使用工具类获取用户（简化代码）
+        User user = userQueryUtil.getUserByToken(token);
         
         // 封装成 VO
         UserProfileVO userProfileVO = new UserProfileVO();
@@ -71,25 +82,17 @@ public class UserProfileServiceImpl implements UserProfileService {
     public Integer updateProfile(String token, UserUpdateDTO userUpdateDTO) {
         log.info("更新用户信息");
         
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        
-        if (StringUtils.isBlank(userKey)) {
-            throw new BusinessException("未登录或登录已过期");
-        }
-        
-        // 根据 user_key 查询用户
-        QueryWrapper<User> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_key", userKey);
-        User oldUser = userMapper.selectOne(wrapper);
-        
-        if (oldUser == null) {
-            throw new BusinessException("用户不存在");
-        }
+        // 使用工具类获取用户（简化代码）
+        User oldUser = userQueryUtil.getUserByToken(token);
         
         User user = new User();
         BeanUtils.copyProperties(oldUser, user);
         BeanUtils.copyProperties(userUpdateDTO, user);
 
+        // 构建更新条件（根据用户 ID 更新）
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
+        wrapper.eq("id", oldUser.getId());
+        
         // 更新用户
         int update = userMapper.update(user, wrapper);
         log.info("用户信息更新成功");
@@ -106,21 +109,90 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (updatePasswordDTO.getNewPassword().equals(updatePasswordDTO.getOldPassword())) {
             throw new BusinessException("新旧密码不能一致");
         }
-        //2.根据user_key查询用户
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        QueryWrapper<User> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_key", userKey);
-        User user = userMapper.selectOne(wrapper);
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
+        //2.根据 user_key 查询用户（使用工具类简化）
+        User user = userQueryUtil.getUserByToken(token);
         //3.判断旧密码是否正确
         if (!PasswordUtil.matches(updatePasswordDTO.getOldPassword(), user.getPassword())) {
             throw new BusinessException("旧密码错误");
         }
         //4.修改加密后的密码
         user.setPassword(PasswordUtil.encode(updatePasswordDTO.getNewPassword()));
+        
+        // 构建更新条件（根据用户 ID 更新）
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
+        wrapper.eq("id", user.getId());
+        
         int update = userMapper.update(user, wrapper);
         return update;
+    }
+
+    /**
+     * 获取我的预约列表
+     */
+    @Override
+    public PageResult<MyBookingVO> getMyBookingList(String token, MyBookingQueryDTO queryDTO) {
+        log.info("开始查询我的预约列表，查询条件：{}", queryDTO);
+        
+        // 1. 从 token 中获取用户信息
+        User user = userQueryUtil.getUserByToken(token);
+        
+        // 2. 设置默认分页参数
+        int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;
+        int pageSize = queryDTO.getPageSize() != null ? queryDTO.getPageSize() : 10;
+        
+        // 3. 创建分页对象
+        Page<CourtBooking> page = new Page<>(pageNum, pageSize);
+        
+        // 4. 构建动态查询条件
+        LambdaQueryWrapper<CourtBooking> wrapper = new LambdaQueryWrapper<>();
+        
+        // 4.1 用户 ID 条件：只查询当前用户的预约
+        wrapper.eq(CourtBooking::getUserId, user.getId());
+        log.info("添加用户 ID 条件：userId = {}", user.getId());
+        
+        // 4.2 状态条件：如果指定了状态，则按状态筛选
+        if (queryDTO.getStatus() != null) {
+            wrapper.eq(CourtBooking::getStatus, queryDTO.getStatus());
+            log.info("添加状态条件：status = {}", queryDTO.getStatus());
+        }
+        
+        // 5. 设置排序：按创建时间倒序，最新的在前面
+        wrapper.orderByDesc(CourtBooking::getCreatedAt);
+        
+        // 6. 执行分页查询
+        Page<CourtBooking> resultPage = courtBookingMapper.selectPage(page, wrapper);
+        log.info("我的预约列表查询完成，总记录数：{}, 当前页：{}, 每页大小：{}", 
+                resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
+        
+        // 7. 转换为 VO 列表，并填充球馆和场地信息
+        List<MyBookingVO> voList = resultPage.getRecords().stream()
+                .map(booking -> {
+                    MyBookingVO vo = new MyBookingVO();
+                    BeanUtils.copyProperties(booking, vo);
+                    
+                    // 根据 courtCourtId 查询场地信息和球馆信息
+                    CourtCourt courtCourt = courtCourtMapper.selectById(booking.getCourtCourtId());
+                    if (courtCourt != null) {
+                        // 设置场地编号
+                        vo.setCourtNumber(courtCourt.getCourtNumber());
+                        
+                        // 根据场地 ID 查询球馆信息
+                        Court court = courtMapper.selectById(courtCourt.getCourtId());
+                        if (court != null) {
+                            vo.setCourtName(court.getName());
+                        }
+                    }
+                    
+                    return vo;
+                })
+                .collect(Collectors.toList());
+        
+        // 8. 构建分页结果返回
+        return PageResult.build(
+                voList,
+                resultPage.getTotal(),
+                (int) resultPage.getCurrent(),
+                (int) resultPage.getSize()
+        );
     }
 }

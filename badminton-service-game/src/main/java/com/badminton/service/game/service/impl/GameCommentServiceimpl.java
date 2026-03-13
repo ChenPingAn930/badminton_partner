@@ -4,6 +4,7 @@ import com.badminton.common.core.domain.dto.QueryDTO;
 import com.badminton.common.core.domain.vo.UserSimpleVO;
 import com.badminton.common.core.result.PageResult;
 import com.badminton.common.security.jwt.JwtUtil;
+import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.game.domain.dto.PublishCommentDTO;
 import com.badminton.service.game.domain.vo.GameCommentVo;
 import com.badminton.service.game.entity.GameComment;
@@ -12,10 +13,9 @@ import com.badminton.service.game.mapper.GameCommentMapper;
 import com.badminton.service.game.mapper.GameMapper;
 import com.badminton.service.game.service.GameCommentService;
 import com.badminton.common.security.jwt.JwtUtil;
-import com.badminton.service.notification.service.GameNotificationService;
-import com.badminton.service.notification.service.impl.GameNotificationServiceimpl;
 import com.badminton.common.database.entity.User;
 import com.badminton.common.database.mapper.UserMapper;
+import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
@@ -38,9 +38,11 @@ public class GameCommentServiceimpl implements GameCommentService {
     @Autowired
     private JwtUtil jwtUtil;
     @Autowired
+    private UserQueryUtil userQueryUtil;
+    @Autowired
     private GameMapper gameMapper;
     @Autowired
-    private GameNotificationServiceimpl gameNotificationServiceimpl;
+    private GameNotificationServiceImpl gameNotificationServiceimpl;
     /**
      * 获取评论列表
      *
@@ -112,18 +114,9 @@ public class GameCommentServiceimpl implements GameCommentService {
         if (publishCommentDTO.getInviteId() == null || publishCommentDTO.getContent() == null) {
             throw new RuntimeException("参数错误");
         }
-        //1.1 如果没有父级评论，则设置父级评论 ID为 0
-        //2. 获取用户唯一标识
-        String userkey = jwtUtil.getUserKeyFromToken(token);
-        if (StringUtils.isBlank(userkey)) {
-            throw new RuntimeException("用户未登录");
-        }
-        //2.1 获取用户 ID，使用用户唯一标识查询用户
-        User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUserKey, userkey));
-        if (user == null) {
-            log.info("用户不存在，用户唯一标识：{}", userkey);
-            throw new RuntimeException("用户不存在");
-        }
+        //1.1 如果没有父级评论，则设置父级评论 ID 为 0
+        //2. 获取用户唯一标识（使用工具类简化）
+        User user = userQueryUtil.getUserByToken(token);
         //3. 构建评论对象
         GameComment comment = new GameComment();
         BeanUtils.copyProperties(publishCommentDTO, comment);

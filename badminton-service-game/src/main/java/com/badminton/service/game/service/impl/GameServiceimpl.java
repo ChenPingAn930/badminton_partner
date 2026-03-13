@@ -2,10 +2,11 @@ package com.badminton.service.game.service.impl;
 
 import com.badminton.common.core.exception.BusinessException;
 import com.badminton.common.security.jwt.JwtUtil;
+import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.game.domain.dto.PublishInviteDTO;
 import com.badminton.service.game.entity.GameParticipant;
 import com.badminton.service.game.mapper.GameParticipantMapper;
-import com.badminton.service.notification.service.impl.GameNotificationServiceimpl;
+import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
 import com.badminton.common.database.entity.User;
 import com.badminton.common.database.mapper.UserMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -55,7 +56,10 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     private JwtUtil jwtUtil;
 
     @Autowired
-    private GameNotificationServiceimpl gameNotificationService;
+    private GameNotificationServiceImpl gameNotificationService;
+
+    @Autowired
+    private UserQueryUtil userQueryUtil;
 
 
     /**
@@ -224,18 +228,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         if (StringUtils.isBlank(publishInviteDTO.getEndTime())) {
             throw new BusinessException("结束时间不能为空");
         }
-        //2.获取发布者信息 从 token 获取
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        log.info("发布者 userkey：{}", userKey);
-                
-        // 根据 user_key 查询用户（不能直接使用 selectById，因为 userKey 不是主键 ID）
-        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(User::getUserKey, userKey);
-        User user = userMapper.selectOne(wrapper);
-                
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
+        //2.获取发布者信息（使用工具类简化）
+        User user = userQueryUtil.getUserByToken(token);
+        log.info("发布者昵称：{}", user.getNickname());
         //3. 构建实体
         GameInvite gameInvite = new GameInvite();
         //设置发布者id
@@ -288,13 +283,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional//事务
     public Integer join(String token, Long inviteId) {
         log.info("加入约球");
-        //1.获取并且用户信息
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        log.info("用户 userkey：{}", userKey);
-        User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUserKey, userKey));
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
+        //1.获取用户信息（使用工具类简化）
+        User user = userQueryUtil.getUserByToken(token);
+        log.info("用户昵称：{}", user.getNickname());
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {
@@ -354,13 +345,8 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional  // 添加这个注解
     public Integer cancel(String token, Long inviteId) {
         log.info("取消约球");
-        //1.获取发布者信息
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        log.info("用户 userkey：{}", userKey);
-        User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUserKey, userKey));
-        if (user == null) {
-            throw new BusinessException("用户不存在");
-        }
+        //1.获取发布者信息（使用工具类简化）
+        User user = userQueryUtil.getUserByToken(token);
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {
@@ -426,11 +412,8 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional
     public Integer quit(String token, Long inviteId) {
         log.info("退出约球");
-        //1.获取用户信息
-        String userKey = jwtUtil.getUserKeyFromToken(token);
-        log.info("用户 userkey：{}", userKey);
-        User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getUserKey, userKey));
-        log.info("用户：{}", user.getNickname());
+        //1.获取用户信息（使用工具类简化）
+        User user = userQueryUtil.getUserByToken(token);
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {
