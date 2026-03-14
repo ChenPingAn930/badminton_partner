@@ -115,6 +115,9 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 设置用户 Key uuid
         String userKeyWithoutDash = UUID.randomUUID().toString().replace("-", "");
         user.setUserKey(userKeyWithoutDash);
+        // 设置创建 时间
+        user.setCreatedAt(new java.util.Date());
+        user.setUpdatedAt(new java.util.Date());
         // 插入用户（会自动填充 createdAt 和 updatedAt）
         int insert = userMapper.insert(user);
         
@@ -124,6 +127,7 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 生成 token
         String token = jwtUtil.generateToken(user.getUserKey());
         loginVO.setToken("Bearer " + token);
+        BeanUtils.copyProperties(user, loginVO);
         
         return loginVO;
     }

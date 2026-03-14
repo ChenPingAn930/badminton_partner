@@ -27,18 +27,32 @@
             SELECT id FROM game_invites WHERE id = #{inviteId} FOR UPDATE
         </selectKey>
         
-        <!-- 第二步：更新参与者状态为已退出 -->
-        UPDATE game_participants
-        SET status = 2
+        <!-- 第二步：删除参与者记录 -->
+        DELETE FROM game_participants
         WHERE invite_id = #{inviteId}
           AND user_id = #{userId}
           AND status = 1;
         
         <!-- 第三步：减少约球人数（关键：带条件检查，防止负数） -->
         UPDATE game_invites
-        SET current_participants = current_participants - 1
+        SET current_participants = current_participants - 1,
+            updated_at = NOW()
         WHERE id = #{inviteId}
           AND current_participants &gt; 0;
+    </update>
+    
+    <!-- 重置参与人数为 0（取消约球时使用）- 带行锁保护 -->
+    <update id="resetParticipantCount">
+        <!-- 第一步：锁定约球记录（排他锁，其他事务必须等待） -->
+        <selectKey keyProperty="ignored" resultType="java.lang.String" order="BEFORE">
+            SELECT id FROM game_invites WHERE id = #{inviteId} FOR UPDATE
+        </selectKey>
+        
+        <!-- 第二步：重置人数为 0 -->
+        UPDATE game_invites
+        SET current_participants = 0,
+            updated_at = NOW()
+        WHERE id = #{inviteId};
     </update>
 
 </mapper>

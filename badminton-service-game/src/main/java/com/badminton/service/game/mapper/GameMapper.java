@@ -15,5 +15,8 @@ public interface GameMapper extends BaseMapper<GameInvite> {
 
     //退出约球 - 使用行锁防止并发问题
     Integer quit(@Param("inviteId") Long inviteId, @Param("userId") Long userId);
+    
+    //重置参与人数为 0（取消约球时使用）- 带行锁保护
+    Integer resetParticipantCount(@Param("inviteId") Long inviteId);
 
 }

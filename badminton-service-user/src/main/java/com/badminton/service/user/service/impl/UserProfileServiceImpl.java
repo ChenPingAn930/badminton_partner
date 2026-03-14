@@ -1,6 +1,8 @@
 package com.badminton.service.user.service.impl;
 
 import com.badminton.common.core.exception.BusinessException;
+import com.badminton.common.core.util.CityCodeUtil;
+import com.badminton.common.core.util.RegionInfo;
 import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.user.domain.dto.UpdatePasswordDTO;
@@ -50,6 +52,9 @@ public class UserProfileServiceImpl implements UserProfileService {
     private UserQueryUtil userQueryUtil;
 
     @Autowired
+    private CityCodeUtil cityCodeUtil;
+
+    @Autowired
     private CourtBookingMapper courtBookingMapper;
 
     @Autowired
@@ -88,6 +93,26 @@ public class UserProfileServiceImpl implements UserProfileService {
         User user = new User();
         BeanUtils.copyProperties(oldUser, user);
         BeanUtils.copyProperties(userUpdateDTO, user);
+        
+        // 设置三级行政单位：如果提供了城市编号，自动解析省市区
+        if (userUpdateDTO.getCityCode() != null && !userUpdateDTO.getCityCode().trim().isEmpty()) {
+            RegionInfo regionInfo = cityCodeUtil.getRegionByCityCode(userUpdateDTO.getCityCode());
+            if (regionInfo != null) {
+                user.setProvince(regionInfo.getProvince());
+                user.setCity(regionInfo.getCity());
+                user.setDistrict(regionInfo.getDistrict());
+                log.info("城市编号 {} 解析成功：{} {} {}", 
+                        userUpdateDTO.getCityCode(), 
+                        regionInfo.getProvince(), 
+                        regionInfo.getCity(), 
+                        regionInfo.getDistrict());
+            } else {
+                log.warn("城市编号 {} 无效，无法解析行政区划", userUpdateDTO.getCityCode());
+                throw new BusinessException("城市编号无效，请检查后重试");
+            }
+        } else {
+            log.warn("未提供城市编号，跳过行政区划解析");
+        }
 
         // 构建更新条件（根据用户 ID 更新）
         QueryWrapper<User> wrapper = new QueryWrapper<>();

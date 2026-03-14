@@ -4,7 +4,7 @@ import lombok.Data;
 
 @Data
 public class UserSimpleVO {
-    private Long userId;
+    //private Long userId;
     private String nickname;
     private String avatarUrl;
     private Integer badmintonLevel;

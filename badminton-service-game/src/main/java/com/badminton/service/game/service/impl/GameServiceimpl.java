@@ -9,6 +9,8 @@ import com.badminton.service.game.mapper.GameParticipantMapper;
 import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
 import com.badminton.common.database.entity.User;
 import com.badminton.common.database.mapper.UserMapper;
+import com.badminton.common.database.mapper.CourtMapper;
+import com.badminton.common.database.entity.Court;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.badminton.common.core.result.PageResult;
@@ -51,6 +53,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
 
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private CourtMapper courtMapper;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -162,6 +167,24 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                     } else {
                         vo.setCoverMedia(List.of());
                     }
+                    
+                    // 填充发布者信息
+                    User publisher = userMapper.selectById(item.getPublisherId());
+                    if (publisher != null) {
+                        vo.setPublisherNickname(publisher.getNickname());
+                        vo.setPublisherAvatarUrl(publisher.getAvatarUrl());
+                        vo.setPublisherLevel(publisher.getBadmintonLevel());
+                    }
+                    
+                    // 填充场地信息
+                    if (item.getCourtId() != null && item.getCourtId() > 0) {
+                        Court court = courtMapper.selectById(item.getCourtId());
+                        if (court != null) {
+                            vo.setCourtName(court.getName());
+                            vo.setCourtAddress(court.getAddress());
+                        }
+                    }
+                    
                     return vo;
                 })
                 .collect(Collectors.toList());
@@ -198,7 +221,14 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         //等级
         gameInviteVO.setPublisherLevel(user.getBadmintonLevel());
 
-        //4. TODO如果有球馆场地信息，则获取，暂时还没写到球馆相关内容，后续补全
+        //4. 填充场地信息
+        if (gameInvite.getCourtId() != null && gameInvite.getCourtId() > 0) {
+            Court court = courtMapper.selectById(gameInvite.getCourtId());
+            if (court != null) {
+                gameInviteVO.setCourtName(court.getName());
+                gameInviteVO.setCourtAddress(court.getAddress());
+            }
+        }
 
         log.info("获取约球详情完成：{}", gameInvite);
         return gameInviteVO;
@@ -274,6 +304,16 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         int insert = gameMapper.insert(gameInvite);
         if (insert <= 0)
             throw new BusinessException("发布失败");
+        
+        // 将发布者加入到参与者表（发布者自动成为第一个参与者）
+        GameParticipant publisherParticipant = new GameParticipant();
+        publisherParticipant.setInviteId(gameInvite.getId());
+        publisherParticipant.setUserId(user.getId());
+        publisherParticipant.setJoinTime(new Date());
+        publisherParticipant.setStatus(1);
+        gameParticipantMapper.insert(publisherParticipant);
+        
+        log.info("发布约球成功，约球 ID：{}，发布者已自动加入", gameInvite.getId());
         return insert;
     }
 
@@ -307,19 +347,30 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         if (gameDate.before(new Date())) {
             throw new BusinessException("约球已经过期");
         }
-        //5.直接加入约球
-        log.info("约球信息：current={}, max={}", gameInvite.getCurrentParticipants(), gameInvite.getMaxParticipants());
         
-        // 检查是否已经参加过这个约球
+        //5. 判断是否已经加入（检查重复参与）
         Long existingParticipant = gameParticipantMapper.selectCount(new LambdaQueryWrapper<GameParticipant>()
             .eq(GameParticipant::getInviteId, inviteId)
             .eq(GameParticipant::getUserId, user.getId()));
         
-        log.info("检查重复参与：inviteId={}, userId={}, existingCount={}", inviteId, user.getId(), existingParticipant);
-        
         if (existingParticipant > 0) {
             throw new BusinessException("您已经参加过这个约球了");
         }
+        
+        //6. 判断是否满足等级要求
+        Integer userLevel = user.getBadmintonLevel();
+        if (userLevel != null) {
+            // 检查用户等级是否在约球要求的范围内
+            if (gameInvite.getMinLevel() != null && userLevel < gameInvite.getMinLevel()) {
+                throw new BusinessException("您的等级未达到活动要求（最低等级：" + gameInvite.getMinLevel() + "）");
+            }
+            if (gameInvite.getMaxLevel() != null && userLevel > gameInvite.getMaxLevel()) {
+                throw new BusinessException("您的等级超过活动要求（最高等级：" + gameInvite.getMaxLevel() + "）");
+            }
+        }
+        
+        //7. 执行插入操作，添加用户到参与者表（通过 SQL 的 join 方法同时处理人数增加）
+        log.info("约球信息：current={}, max={}", gameInvite.getCurrentParticipants(), gameInvite.getMaxParticipants());
         
         GameParticipant gameParticipant = new GameParticipant();
         gameParticipant.setInviteId(inviteId);
@@ -370,18 +421,29 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         if (update <= 0)
             throw new BusinessException("取消失败");
         log.info("约球{}已成功取消，状态已更新为 3", inviteId);
-        //5.通知相关加入成员
-        //5.1 获取加入的成员
+        
+        //5. 处理参与者记录和人数
+        //5.1 获取所有加入的成员
         List<GameParticipant> gameParticipants = gameParticipantMapper.selectList(
             new LambdaQueryWrapper<GameParticipant>().eq(GameParticipant::getInviteId, inviteId)
         );
         
-        // 如果没有参与者，直接返回（优化点：避免无意义的循环）
-        if (gameParticipants == null || gameParticipants.isEmpty()) {
-            log.info("约球{}没有参与者，无需发送通知", inviteId);
-            return update;
+        // 如果有参与者，删除所有参与记录并重置人数
+        if (gameParticipants != null && !gameParticipants.isEmpty()) {
+            log.info("约球{}有{}位参与者，开始清理参与记录", inviteId, gameParticipants.size());
+            
+            //5.2 删除所有参与记录
+            gameParticipantMapper.delete(new LambdaQueryWrapper<GameParticipant>()
+                .eq(GameParticipant::getInviteId, inviteId));
+            
+            //5.3 重置约球人数为 0（带行锁保护）
+            gameMapper.resetParticipantCount(inviteId);
+            
+            log.info("约球{}的参与记录已清理，人数已重置为 0", inviteId);
+        } else {
+            log.info("约球{}没有参与者，无需清理参与记录", inviteId);
         }
-        //5.2 循环发送通知（带异常处理，确保某个用户推送失败不影响其他用户）
+        //6.通知相关加入成员
         log.info("开始通知{}位参与者", gameParticipants.size());
         for (GameParticipant gameParticipant : gameParticipants) {
             try {
@@ -420,8 +482,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             throw new BusinessException("约球不存在");
         }
         //3.退出约球
-        //3.1 删除加入的记录 要求是 1.在 game_participants 表中满足 userid=user.id 2.invite_id=inviteId 然后吧状态修改为 2
-        // 使用行锁防止并发问题 - 调用 Mapper 的 quit 方法（包含 FOR UPDATE 锁）
+        //3.1 删除参与记录并减少人数（在事务和行锁保护下）
         Integer affectedRows = gameMapper.quit(inviteId, user.getId());
         if (affectedRows <= 0) {
             throw new BusinessException("退出失败，您未参加该约球或已退出");
