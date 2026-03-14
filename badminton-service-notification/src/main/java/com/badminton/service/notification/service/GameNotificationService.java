@@ -3,6 +3,7 @@ package com.badminton.service.notification.service;
 import com.badminton.common.core.result.PageResult;
 import com.badminton.service.notification.domain.dto.NotificationQueryDTO;
 import com.badminton.service.notification.domain.vo.NotificationVO;
+import com.badminton.service.notification.domain.vo.UnreadCountVO;
 
 /**
  * 通知服务接口
@@ -27,4 +28,31 @@ public interface GameNotificationService {
      * @param relatedType 关联业务类型（如 game_cancel）
      */
     void pushNotification(Long userId, Integer type, String title, String content, Long relatedId, String relatedType);
+    
+    /**
+     * 获取未读消息数量
+     * @param token 用户令牌
+     * @return 未读消息数量
+     */
+    UnreadCountVO getUnreadCount(String token);
+    
+    /**
+     * 标记消息为已读
+     * @param token 用户令牌
+     * @param messageId 消息ID
+     */
+    void markAsRead(String token, Long messageId);
+    
+    /**
+     * 标记所有消息为已读
+     * @param token 用户令牌
+     */
+    void markAllAsRead(String token);
+    
+    /**
+     * 删除消息
+     * @param token 用户令牌
+     * @param messageId 消息ID
+     */
+    void deleteMessage(String token, Long messageId);
 }
