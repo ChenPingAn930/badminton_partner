@@ -54,5 +54,30 @@
             updated_at = NOW()
         WHERE id = #{inviteId};
     </update>
+    
+    <!-- 联合查询用户加入的约球列表（分页） -->
+    <select id="countJoinedGamesByUserId" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM game_invites gi
+        INNER JOIN game_participants gp ON gi.id = gp.invite_id
+        WHERE gp.user_id = #{userId}
+          AND gp.status = 1
+        <if test="status != null">
+            AND gi.status = #{status}
+        </if>
+    </select>
+    
+    <select id="selectJoinedGamesByUserId" resultType="com.badminton.service.game.entity.GameInvite">
+        SELECT gi.*
+        FROM game_invites gi
+        INNER JOIN game_participants gp ON gi.id = gp.invite_id
+        WHERE gp.user_id = #{userId}
+          AND gp.status = 1
+        <if test="status != null">
+            AND gi.status = #{status}
+        </if>
+        ORDER BY gi.created_at DESC
+        LIMIT #{offset}, #{limit}
+    </select>
 
 </mapper>

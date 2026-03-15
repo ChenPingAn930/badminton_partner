@@ -117,13 +117,32 @@ public class GameCommentServiceimpl implements GameCommentService {
         //1.1 如果没有父级评论，则设置父级评论 ID 为 0
         //2. 获取用户唯一标识（使用工具类简化）
         User user = userQueryUtil.getUserByToken(token);
+        
         //3. 构建评论对象
         GameComment comment = new GameComment();
         BeanUtils.copyProperties(publishCommentDTO, comment);
         comment.setUserId(user.getId());
+
+        GameComment parentComment = gameCommentMapper.selectById(publishCommentDTO.getParentId());
+        //4. 处理回复逻辑：如果有父级评论，需要设置 replyToUserId
+        if (publishCommentDTO.getParentId() != null && publishCommentDTO.getParentId() > 0) {
+            // 查询父级评论
+            if (parentComment == null) {
+                throw new RuntimeException("父级评论不存在");
+            }
+            // 设置回复的用户 ID 为父级评论的用户 ID
+            comment.setReplyToUserId(parentComment.getUserId());
+            log.info("回复评论：parentId={}, replyToUserId={}", 
+                    publishCommentDTO.getParentId(), parentComment.getUserId());
+        } else {
+            // 一级评论，设置 parentId 为 0
+            comment.setParentId(0L);
+        }
+        
 //        comment.setCreatedAt(new Date());
 //        comment.setUpdatedAt(new Date());
-        //4. 保存评论，以事务的形式，并且使用行锁
+        
+        //5. 保存评论，以事务的形式，并且使用行锁
         try {
             // 第一步：锁定约球记录（悲观锁）
             gameCommentMapper.lockInviteById(publishCommentDTO.getInviteId());
@@ -140,13 +159,40 @@ public class GameCommentServiceimpl implements GameCommentService {
             log.error("评论保存失败，评论 ID 未生成");
             throw new RuntimeException("评论保存失败");
         }
-        //推送评论
-        //1.获取约球信息,拿到评论者的id
-        GameInvite invite = gameMapper.selectById(publishCommentDTO.getInviteId());
-        //3.推送消息通知
-        gameNotificationServiceimpl.pushNotification(invite.getPublisherId(), 3, "收到一条评论", publishCommentDTO.getContent(), comment.getId(), "COMMENT");
+                
+        //6. 推送消息通知（根据评论类型决定推送给谁）
+        Long targetUserId = null; // 接收消息的用户 ID
+        String title = null;
+                
+        if (comment.getReplyToUserId() != null) {
+            // 二级评论：推送给被回复的人
+            targetUserId = comment.getReplyToUserId();
+            title = "您的评论收到回复";
+            log.info("二级评论：推送给被回复者 userId={}", targetUserId);
+        } else {
+            // 一级评论：推送给约球发布者
+            GameInvite invite = gameMapper.selectById(publishCommentDTO.getInviteId());
+            if (invite != null) {
+                targetUserId = invite.getPublisherId();
+                title = "您的约球收到一条评论";
+                log.info("一级评论：推送给约球发布者 userId={}", targetUserId);
+            }
+        }
+                
+        // 执行推送
+        if (targetUserId != null) {
+            gameNotificationServiceimpl.pushNotification(
+                    targetUserId, 
+                    3,  // 互动通知
+                    title, 
+                    publishCommentDTO.getContent(), 
+                    comment.getId(), 
+                    "COMMENT"
+            );
+        }
+                
         log.info("评论保存成功，评论 ID：{}", comment.getId());
-        //5. 返回是否保存成功（返回评论 ID）
+        //7. 返回是否保存成功（返回评论 ID）
         return comment.getId().intValue();
     }
 }
