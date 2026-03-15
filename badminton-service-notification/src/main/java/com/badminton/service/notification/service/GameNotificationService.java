@@ -41,18 +41,22 @@ public interface GameNotificationService {
      * @param token 用户令牌
      * @param messageId 消息ID
      */
-    void markAsRead(String token, Long messageId);
+    Integer markAsRead(String token, Long messageId);
     
     /**
      * 标记所有消息为已读
+     *
      * @param token 用户令牌
+     * @return
      */
-    void markAllAsRead(String token);
+    Integer markAllAsRead(String token);
     
     /**
      * 删除消息
-     * @param token 用户令牌
+     *
+     * @param token     用户令牌
      * @param messageId 消息ID
+     * @return
      */
-    void deleteMessage(String token, Long messageId);
+    Integer deleteMessage(String token, Long messageId);
 }
