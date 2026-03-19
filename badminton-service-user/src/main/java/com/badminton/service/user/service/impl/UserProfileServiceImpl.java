@@ -77,6 +77,12 @@ public class UserProfileServiceImpl implements UserProfileService {
         UserProfileVO userProfileVO = new UserProfileVO();
         BeanUtils.copyProperties(user, userProfileVO);
         
+        // 手动设置省份字段（因为 User 实体中是 Province 大写，VO 中是 province 小写）
+        userProfileVO.setProvince(user.getProvince());
+        
+        // 设置城市编号
+        userProfileVO.setCityCode(user.getCityCode());
+        
         return userProfileVO;
     }
 

@@ -31,6 +31,7 @@
         <velocity.version>2.3</velocity.version>
         <mysql.version>8.0.33</mysql.version>
         <bcrypt.version>0.10.2</bcrypt.version>
+        <minio.version>8.5.7</minio.version>
     </properties>
 
     <dependencyManagement>
@@ -140,6 +141,13 @@
                 <version>${bcrypt.version}</version>
             </dependency>
             
+            <!-- MinIO 对象存储 -->
+            <dependency>
+                <groupId>io.minio</groupId>
+                <artifactId>minio</artifactId>
+                <version>${minio.version}</version>
+            </dependency>
+            
             <!-- WebSocket -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
@@ -204,6 +212,11 @@
                 <artifactId>badminton-client</artifactId>
                 <version>${badminton.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.badminton</groupId>
+                <artifactId>badminton-common-minio</artifactId>
+                <version>${badminton.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -216,6 +229,7 @@
         <module>badminton-common/badminton-common-redis</module>
         <module>badminton-common/badminton-common-rabbitmq</module>
         <module>badminton-common/badminton-common-security</module>
+        <module>badminton-common/badminton-common-minio</module>
         <module>badminton-service-user</module>
         <module>badminton-service-game</module>
         <module>badminton-service-court</module>

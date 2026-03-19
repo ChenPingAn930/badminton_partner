@@ -84,74 +84,36 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         // 2. 创建分页对象
         Page<GameInvite> page = new Page<>(pageNum, pageSize);
         
-        // 3. 构建动态查询条件
-        LambdaQueryWrapper<GameInvite> wrapper = new LambdaQueryWrapper<>();
+        // 3. 处理城市条件：将城市编号转换为省市区
+        String province = null;
+        String city = null;
+        String district = null;
         
-        // 3.1 等级条件：大于等于最低等级要求
-        if (gameInviteListQueryDTO.getMinLevel() != null) {
-            wrapper.ge(GameInvite::getMinLevel, gameInviteListQueryDTO.getMinLevel());
-            log.debug("添加等级条件：minLevel >= {}", gameInviteListQueryDTO.getMinLevel());
-        }
-        
-        // 3.2 城市条件处理：将城市编号转换为省市区三级行政单位，使用 AND 条件精确匹配
         if (StringUtils.isNotBlank(gameInviteListQueryDTO.getCity())) {
             String cityCode = gameInviteListQueryDTO.getCity();
             RegionInfo regionInfo = cityCodeUtil.getRegionByCityCode(cityCode);
             
             if (regionInfo != null) {
-                // 使用 AND 条件进行层级匹配，避免 OR 条件可能出现的错误匹配
-                // 例如："四川省重庆市涪陵区" 这样的错误数据
-                wrapper.eq(GameInvite::getProvince, regionInfo.getProvince())
-                       .eq(GameInvite::getCity, regionInfo.getCity())
-                       .eq(GameInvite::getDistrict, regionInfo.getDistrict());
-                
-                log.info("添加城市条件：province={} AND city={} AND district={}", 
-                        regionInfo.getProvince(), regionInfo.getCity(), regionInfo.getDistrict());
+                province = regionInfo.getProvince();
+                city = regionInfo.getCity();
+                district = regionInfo.getDistrict();
+                log.info("转换城市代码：{} -> {}{}{}", cityCode, province, city, district);
             } else {
                 log.warn("城市编号 {} 未找到对应的行政区划信息", cityCode);
             }
         }
         
-        // 3.3 日期时间条件处理：智能计算起始和结束时间
-        LocalDate startDate = gameInviteListQueryDTO.getStartDate();
-        LocalDate endDate = gameInviteListQueryDTO.getEndDate();
-        
-        if (startDate != null && endDate != null) {
-            // 判断开始日期是否为今天
-            boolean isStartToday = startDate.isEqual(LocalDate.now());
-            // 判断结束日期是否为今天
-            boolean isEndToday = endDate.isEqual(LocalDate.now());
-            
-            if (isStartToday) {
-                // 如果开始日期是今天，使用当前时刻作为开始时间
-                LocalDateTime startDateTime = LocalDateTime.of(startDate, LocalTime.now());
-                wrapper.ge(GameInvite::getGameDate, startDateTime);
-                log.debug("开始日期为今天，设置起始时间为：{}", startDateTime);
-            } else {
-                // 如果开始日期是未来某天，使用当天的 00:00:00 作为开始时间
-                LocalDateTime startDateTime = LocalDateTime.of(startDate, LocalTime.MIN);
-                wrapper.ge(GameInvite::getGameDate, startDateTime);
-                log.debug("开始日期为未来日期，设置起始时间为：{}", startDateTime);
-            }
-            
-            if (isEndToday) {
-                // 如果结束日期是今天，使用当前时刻作为结束时间
-                LocalDateTime endDateTime = LocalDateTime.of(endDate, LocalTime.now());
-                wrapper.le(GameInvite::getGameDate, endDateTime);
-                log.debug("结束日期为今天，设置结束时间为：{}", endDateTime);
-            } else {
-                // 如果结束日期是未来某天，使用当天的 23:59:59.999 作为结束时间
-                LocalDateTime endDateTime = LocalDateTime.of(endDate, LocalTime.MAX);
-                wrapper.le(GameInvite::getGameDate, endDateTime);
-                log.debug("结束日期为未来日期，设置结束时间为：{}", endDateTime);
-            }
-        }
-        
-        // 4. 设置排序：按创建时间倒序，最新的在前面
-        wrapper.orderByDesc(GameInvite::getCreatedAt);
-        
-        // 5. 执行分页查询
-        Page<GameInvite> resultPage = gameMapper.selectPage(page, wrapper);
+        // 4. 执行查询（使用自定义 SQL，包含状态、日期和时间过滤）
+        Page<GameInvite> resultPage = gameMapper.selectActiveGames(
+            page,
+            gameInviteListQueryDTO.getMinLevel(),
+            province,
+            city,
+            district,
+            gameInviteListQueryDTO.getStartDate(),
+            gameInviteListQueryDTO.getEndDate(),
+            LocalDate.now()
+        );
         
         log.info("约球列表查询完成，总记录数：{}, 当前页：{}, 每页大小：{}", 
                 resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
@@ -161,12 +123,6 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                 .map(item -> {
                     GameInviteVO vo = new GameInviteVO();
                     BeanUtils.copyProperties(item, vo);
-                    // 单独处理 coverMedia 字段（String 转 List<String>）
-                    if (item.getCoverMedia() != null && StringUtils.isNotBlank(item.getCoverMedia().toString())) {
-                        vo.setCoverMedia((List<String>) item.getCoverMedia());
-                    } else {
-                        vo.setCoverMedia(List.of());
-                    }
                     
                     // 填充发布者信息
                     User publisher = userMapper.selectById(item.getPublisherId());
@@ -348,16 +304,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             throw new BusinessException("约球已经过期");
         }
         
-        //5. 判断是否已经加入（检查重复参与）
-        Long existingParticipant = gameParticipantMapper.selectCount(new LambdaQueryWrapper<GameParticipant>()
-            .eq(GameParticipant::getInviteId, inviteId)
-            .eq(GameParticipant::getUserId, user.getId()));
-        
-        if (existingParticipant > 0) {
-            throw new BusinessException("您已经参加过这个约球了");
-        }
-        
-        //6. 判断是否满足等级要求
+        //5. 判断是否满足等级要求
         Integer userLevel = user.getBadmintonLevel();
         if (userLevel != null) {
             // 检查用户等级是否在约球要求的范围内
@@ -368,24 +315,36 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                 throw new BusinessException("您的等级超过活动要求（最高等级：" + gameInvite.getMaxLevel() + "）");
             }
         }
-        
-        //7. 执行插入操作，添加用户到参与者表（通过 SQL 的 join 方法同时处理人数增加）
+        // 检查当前用户是否真的是参与者（处理并发重复加入的情况）
+        Long participantCount = gameParticipantMapper.selectCount(new LambdaQueryWrapper<GameParticipant>()
+                .eq(GameParticipant::getInviteId, inviteId)
+                .eq(GameParticipant::getUserId, user.getId())
+                .eq(GameParticipant::getStatus, 1));
+
+        if (participantCount > 0 && participantCount!=null) {
+            throw new BusinessException("加入失败，您已经是参与者或无法加入");
+        }
+        //7. 执行插入操作（使用 ON DUPLICATE KEY UPDATE，如果已存在则更新状态）
         log.info("约球信息：current={}, max={}", gameInvite.getCurrentParticipants(), gameInvite.getMaxParticipants());
-        
-        GameParticipant gameParticipant = new GameParticipant();
-        gameParticipant.setInviteId(inviteId);
-        gameParticipant.setUserId(user.getId());
-        gameParticipant.setJoinTime(new Date());
-        gameParticipant.setStatus(1);
-        log.info("加入约球 gameParticipant：{}", gameParticipant);
         
         Integer affectedRows = gameMapper.join(inviteId, user.getId());
         
         // 记录操作结果（用于调试）
-        // MyBatis 多语句执行时，如果第一条是 SELECT FOR UPDATE，可能返回 -1
         log.info("加入约球操作完成，受影响行数：{}", affectedRows);
         
-        //通知发起者，用户加入了约球
+        //8. 检查是否成功加入（如果 current_participants >= max_participants，则第二步的 UPDATE 不会影响任何行）
+        // 重新查询约球信息，确认是否真的加入成功
+        GameInvite updatedInvite = gameMapper.selectById(inviteId);
+        if (updatedInvite == null) {
+            throw new BusinessException("约球不存在");
+        }
+        
+        // 如果当前人数已经超过最大人数，说明在我们加入的瞬间满了
+        if (updatedInvite.getCurrentParticipants() > updatedInvite.getMaxParticipants()) {
+            throw new BusinessException("约球已满");
+        }
+        
+        //9. 通知发起者，用户加入了约球
         gameNotificationService.pushNotification(gameInvite.getPublisherId(), 2, "约球", "用户" + user.getNickname() + "已加入约球", inviteId, "game");
         return affectedRows;
     }

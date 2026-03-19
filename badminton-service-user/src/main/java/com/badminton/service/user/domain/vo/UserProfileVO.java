@@ -13,9 +13,13 @@ public class UserProfileVO {
     
     private Integer badmintonLevel;
     
+    private String province;
+    
     private String city;
     
     private String district;
+    
+    private String cityCode;
     
     private String school;
     
@@ -54,6 +58,14 @@ public class UserProfileVO {
         this.badmintonLevel = badmintonLevel;
     }
     
+    public String getProvince() {
+        return province;
+    }
+    
+    public void setProvince(String province) {
+        this.province = province;
+    }
+    
     public String getCity() {
         return city;
     }
@@ -68,6 +80,14 @@ public class UserProfileVO {
     
     public void setDistrict(String district) {
         this.district = district;
+    }
+    
+    public String getCityCode() {
+        return cityCode;
+    }
+    
+    public void setCityCode(String cityCode) {
+        this.cityCode = cityCode;
     }
     
     public String getSchool() {

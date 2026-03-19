@@ -11,7 +11,8 @@
 - **缓存**：Redis
 - **消息队列**：RabbitMQ
 - **认证**：JWT
-- **API文档**：Knife4j
+- **对象存储**：MinIO
+- **API 文档**：Knife4j
 - **工具库**：Lombok、commons-lang3、FastJSON
 
 ## 模块架构
@@ -24,9 +25,10 @@ badminton-platform/
 ├── badminton-common/                 # 公共模块
 │   ├── badminton-common-core/        # 核心公共模块
 │   ├── badminton-common-database/    # 数据库公共模块
-│   ├── badminton-common-redis/       # Redis公共模块
-│   ├── badminton-common-rabbitmq/    # RabbitMQ公共模块
-│   └── badminton-common-security/    # 安全公共模块
+│   ├── badminton-common-redis/       # Redis 公共模块
+│   ├── badminton-common-rabbitmq/    # RabbitMQ 公共模块
+│   ├── badminton-common-security/    # 安全公共模块
+│   └── badminton-common-minio/       # MinIO 文件存储公共模块
 ├── badminton-service-user/           # 用户服务
 ├── badminton-service-game/           # 约球服务
 ├── badminton-service-court/          # 场馆服务
@@ -50,7 +52,20 @@ badminton-platform/
 
 ### 3. 配置修改
 
-修改 `badminton-api/src/main/resources/application-admin.yml` 和 `application-client.yml` 中的数据库、Redis、RabbitMQ配置。
+修改 `badminton-api/src/main/resources/application-admin.yml` 和 `application-client.yml` 中的数据库、Redis、RabbitMQ、MinIO 配置。
+
+#### MinIO 配置说明
+
+```yaml
+minio:
+  endpoint: http://127.0.0.1:9000          # MinIO 服务器地址（后端访问）
+  accessKey: learnminio                     # 访问密钥
+  secretKey: LearnMinIO123!                 # 秘密密钥
+  bucketName: badminton-files               # 默认存储桶
+  publicEndpoint: http://26.88.17.21:9000   # 外部访问地址（用于生成文件 URL）
+```
+
+**注意**：`publicEndpoint` 用于生成文件访问 URL，如果前端需要访问 MinIO 上的文件，需要配置此地址。
 
 ### 4. 启动项目
 
@@ -100,6 +115,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=client
 - 统一异常处理：GlobalExceptionHandler
 - 统一认证方式：JWT
 - 统一接口前缀：/admin/v1/、/client/v1/、/service/v1/
+- 统一文件上传：MinioService + MinioUrlUtil
 
 ### 3. 若依风格
 
@@ -114,13 +130,49 @@ mvn spring-boot:run -Dspring-boot.run.profiles=client
 - 统一响应格式封装
 - 全局异常处理
 - JWT认证
-- Redis缓存
-- RabbitMQ异步处理
+- Redis 缓存
+- RabbitMQ 异步处理
 - 分布式锁
+- MinIO 文件存储与上传
 
 ## 接口文档
 
 详细的接口文档请参考 `约球搭子平台-接口文档.md`
+
+## 文件上传功能
+
+### 1. API 接口
+
+- **单文件上传**：`POST /client/v1/file/upload`
+- **多文件上传**：`POST /client/v1/file/uploads`
+
+### 2. 响应格式
+
+```json
+{
+  "code": 200,
+  "message": "上传成功",
+  "data": {
+    "url": "http://26.88.17.21:9000/badminton-files/2026/03/16/xxx.jpg",
+    "name": "test.jpg",
+    "success": true
+  }
+}
+```
+
+### 3. 技术实现
+
+- **MinioService**：核心文件服务类，提供上传、下载、删除等功能
+- **MinioUrlUtil**：URL 生成工具类，智能生成文件访问 URL
+  - 优先使用配置的公共访问地址
+  - 备用方案：生成预签名 URL（有效期 7 天）
+  - 兜底方案：返回相对路径
+
+### 4. 文件存储策略
+
+- 按日期分目录存储：`/badminton-files/yyyy/MM/dd/uuid_timestamp.ext`
+- 自动生成唯一文件名：UUID + 时间戳
+- 支持自定义存储桶
 
 ## 表结构设计
 

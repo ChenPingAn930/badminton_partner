@@ -23,6 +23,7 @@
         <module>badminton-common-redis</module>
         <module>badminton-common-rabbitmq</module>
         <module>badminton-common-security</module>
+        <module>badminton-common-minio</module>
     </modules>
     
 </project>

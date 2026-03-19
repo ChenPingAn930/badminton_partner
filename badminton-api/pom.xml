@@ -24,8 +24,6 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         
-        <!-- 管理端模块已移除 -->
-        
         <!-- C端模块 -->
         <dependency>
             <groupId>com.badminton</groupId>
@@ -90,6 +88,12 @@
         <dependency>
             <groupId>com.badminton</groupId>
             <artifactId>badminton-common-core</artifactId>
+        </dependency>
+        
+        <!-- MinIO 文件存储 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-minio</artifactId>
         </dependency>
     </dependencies>
     

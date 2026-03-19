@@ -1,10 +1,11 @@
 package com.badminton.service.game.domain.dto;
 
 
+import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
-
+@Data
 /**
  * 约球列表查询DTO
  */
@@ -23,55 +24,4 @@ public class GameInviteListQueryDTO {
     private Integer pageNum;
     // 每页大小
     private Integer pageSize;
-    
-    // Getter和Setter方法
-
-    public LocalDate getStartDate() {
-        return StartDate;
-    }
-
-    public void setStartDate(LocalDate startDate) {
-        StartDate = startDate;
-    }
-
-    public LocalDate getEndDate() {
-        return EndDate;
-    }
-
-    public void setEndDate(LocalDate endDate) {
-        EndDate = endDate;
-    }
-    
-    public Integer getMinLevel() {
-        return minLevel;
-    }
-    
-    public void setMinLevel(Integer minLevel) {
-        this.minLevel = minLevel;
-    }
-    
-    public String getCity() {
-        return city;
-    }
-    
-    public void setCity(String city) {
-        this.city = city;
-    }
-    
-    public Integer getPageNum() {
-        return pageNum;
-    }
-    
-    public void setPageNum(Integer pageNum) {
-        this.pageNum = pageNum;
-    }
-    
-    public Integer getPageSize() {
-        return pageSize;
-    }
-    
-    public void setPageSize(Integer pageSize) {
-        this.pageSize = pageSize;
-    }
-    
 }

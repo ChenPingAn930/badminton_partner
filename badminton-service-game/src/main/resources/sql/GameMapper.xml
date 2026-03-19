@@ -1,15 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.badminton.service.game.mapper.GameMapper">
+    
+    <!-- 定义 ResultMap，明确指定 coverMedia 使用 JacksonTypeHandler -->
+    <resultMap id="GameInviteResultMap" type="com.badminton.service.game.entity.GameInvite">
+        <id column="id" property="id" />
+        <result column="publisher_id" property="publisherId" />
+        <result column="title" property="title" />
+        <result column="content" property="content" />
+        <result column="game_date" property="gameDate" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="court_id" property="courtId" />
+        <result column="min_level" property="minLevel" />
+        <result column="max_level" property="maxLevel" />
+        <result column="current_participants" property="currentParticipants" />
+        <result column="max_participants" property="maxParticipants" />
+        <result column="status" property="status" />
+        <result column="province" property="province" />
+        <result column="city" property="city" />
+        <result column="district" property="district" />
+        <result column="city_code" property="cityCode" />
+        <result column="cover_media" property="coverMedia" typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+    
     <update id="join">
         <!-- 第一步：锁定约球记录（排他锁，其他事务必须等待） -->
         <selectKey keyProperty="ignored" resultType="java.lang.String" order="BEFORE">
             SELECT id FROM game_invites WHERE id = #{inviteId} FOR UPDATE
         </selectKey>
         
-        <!-- 第二步：插入参与者记录（在锁保护下） -->
+        <!-- 第二步：插入参与者记录（使用 ON DUPLICATE KEY UPDATE 避免重复插入） -->
+        <!-- 如果 (invite_id, user_id) 已存在，则更新 status=1，返回受影响行数 1 -->
+        <!-- 如果是新插入，返回受影响行数 1 -->
         INSERT INTO game_participants (invite_id, user_id, join_time, status)
-        VALUES (#{inviteId}, #{userId}, NOW(), 1);
+        VALUES (#{inviteId}, #{userId}, NOW(), 1)
+        ON DUPLICATE KEY UPDATE status = 1;
         
         <!-- 第三步：更新人数（关键：带条件检查，防止超卖） -->
         <!-- 如果约球已满员，此 UPDATE 不会影响任何行，返回 0 -->
@@ -67,7 +95,7 @@
         </if>
     </select>
     
-    <select id="selectJoinedGamesByUserId" resultType="com.badminton.service.game.entity.GameInvite">
+    <select id="selectJoinedGamesByUserId" resultMap="GameInviteResultMap">
         SELECT gi.*
         FROM game_invites gi
         INNER JOIN game_participants gp ON gi.id = gp.invite_id
@@ -78,6 +106,55 @@
         </if>
         ORDER BY gi.created_at DESC
         LIMIT #{offset}, #{limit}
+    </select>
+    
+    <!-- 查询有效的约球列表（状态为进行中且未过期） -->
+    <select id="selectActiveGames" resultMap="GameInviteResultMap">
+        SELECT *
+        FROM game_invites
+        WHERE status = 1
+        <if test="minLevel != null">
+            AND min_level &gt;= #{minLevel}
+        </if>
+        <if test="province != null and province != ''">
+            AND province = #{province}
+        </if>
+        <if test="city != null and city != ''">
+            AND city = #{city}
+        </if>
+        <if test="district != null and district != ''">
+            AND district = #{district}
+        </if>
+        <!-- 日期范围条件：如果传递了 startDate 和 endDate，则进行筛选 -->
+        <!-- 如果只传 startDate，默认查询该日期的记录；如果同时传 startDate 和 endDate，则查询日期范围内的记录 -->
+        <if test="startDate != null and endDate == null">
+            <!-- 只查询指定日期的记录 -->
+            AND game_date = #{startDate}
+        </if>
+        <if test="startDate != null and endDate != null">
+            <!-- 查询日期范围内的记录 -->
+            AND game_date &gt;= #{startDate}
+            AND game_date &lt;= #{endDate}
+        </if>
+        <!-- 时间条件：仅当查询今天时，过滤掉已开始的约球 -->
+        <if test="startDate != null">
+            <choose>
+                <!-- 如果查询的是今天，需要检查开始时间是否已过 -->
+                <when test="startDate == currentDate">
+                    AND start_time &gt; DATE_FORMAT(NOW(), '%H:%i')
+                </when>
+                <!-- 如果查询的是未来日期，直接显示所有约球 -->
+                <when test="startDate &gt; currentDate">
+                    <!-- 未来日期，无需时间过滤 -->
+                </when>
+                <!-- 如果查询的是历史日期，可以选择显示或隐藏（这里选择显示） -->
+                <otherwise>
+                    <!-- 历史日期，显示所有约球（如果需要隐藏历史约球，可以添加条件） -->
+                </otherwise>
+            </choose>
+        </if>
+        <!-- 排序：按照约球日期和开始时间从近到远排序 -->
+        ORDER BY game_date ASC, start_time ASC
     </select>
 
 </mapper>

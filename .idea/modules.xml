@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/badminton-api/badminton-api.iml" filepath="$PROJECT_DIR$/badminton-api/badminton-api.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-client/badminton-client.iml" filepath="$PROJECT_DIR$/badminton-client/badminton-client.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-core/badminton-common-core.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-core/badminton-common-core.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-database/badminton-common-database.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-database/badminton-common-database.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-rabbitmq/badminton-common-rabbitmq.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-rabbitmq/badminton-common-rabbitmq.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-redis/badminton-common-redis.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-redis/badminton-common-redis.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-security/badminton-common-security.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-security/badminton-common-security.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-platform.iml" filepath="$PROJECT_DIR$/badminton-platform.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-service-court/badminton-service-court.iml" filepath="$PROJECT_DIR$/badminton-service-court/badminton-service-court.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-service-game/badminton-service-game.iml" filepath="$PROJECT_DIR$/badminton-service-game/badminton-service-game.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-service-notification/badminton-service-notification.iml" filepath="$PROJECT_DIR$/badminton-service-notification/badminton-service-notification.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-service-order/badminton-service-order.iml" filepath="$PROJECT_DIR$/badminton-service-order/badminton-service-order.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-service-user/badminton-service-user.iml" filepath="$PROJECT_DIR$/badminton-service-user/badminton-service-user.iml" />
+    </modules>
+  </component>
+</project>
