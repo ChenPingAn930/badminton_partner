@@ -33,7 +33,9 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -292,6 +294,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             throw new BusinessException("约球已满");
         }
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+
         Date gameDate = null;
         try {
             // 第一步：将日期字符串解析为Date对象（核心步骤，替代原来的“强转”）
@@ -299,8 +302,14 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         } catch (ParseException e) {
             throw new RuntimeException(e);
         }
-        //4.判断是否已经过期
-        if (gameDate.before(new Date())) {
+        //4.判断是否已经过期（比较日期时忽略时间，只比较年月日）
+        LocalDate today = LocalDate.now(); // 直接获取当前日期（仅年月日）
+        log.info("当前日期：{}", today);
+        LocalDate gameLocalDate = gameDate.toInstant()
+                .atZone(ZoneId.systemDefault()) // 转换为系统时区的 ZonedDateTime
+                .toLocalDate(); // 提取年月日
+        if (gameLocalDate.isBefore(today)) {
+            log.info("约球日期:{},当前日期:{}", gameLocalDate, today);
             throw new BusinessException("约球已经过期");
         }
         
@@ -365,6 +374,10 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         //3.判断是否是发布者 只允许发布者取消
         if (!gameInvite.getPublisherId().equals(user.getId())) {
             throw new BusinessException("您不是发布者，不能取消");
+        }
+        //检查是否已取消（幂等性检查）
+        if (gameInvite.getStatus() == 3) {
+            throw new BusinessException("约球已取消，无需重复操作");
         }
         // 判断约球是否已经开始，已开始的约球不能取消
         // gameDate 格式：'2026-11-04'，startTime 格式：'10:00'

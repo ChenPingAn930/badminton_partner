@@ -8,4 +8,12 @@
         WHERE online_status = 1
           AND last_heartbeat_time &lt; #{timeoutTime}
     </select>
+
+    <!-- 清理过期用户状态：将心跳超时的在线用户设置为离线 -->
+    <update id="clearTheStatusOfExpiredUsers">
+        UPDATE users
+        SET online_status = 0
+        WHERE online_status = 1
+          AND last_heartbeat_time &lt; #{timeoutTime}
+    </update>
 </mapper>
