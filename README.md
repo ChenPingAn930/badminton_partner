@@ -1,71 +1,377 @@
 # 约球搭子平台 - 后端项目
 
-## 项目简介
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://openjdk.java.net/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7.x-brightgreen.svg)](https://spring.io/projects/spring-boot)
 
-约球搭子平台是一个羽毛球约球社交 + 场馆预约O2O平台的后端项目，采用SpringBoot + MyBatis-Plus + Maven分模块架构。
+## 📖 项目简介
 
-## 技术栈
+**约球搭子平台**是一个面向羽毛球爱好者的**约球社交 + 场馆预约**O2O 平台后端项目。项目采用 SpringBoot + MyBatis-Plus + Maven 多模块架构，实现了用户管理、约球发布与加入、场馆查询与预订、订单管理、实时通知等核心功能。
 
-- **基础框架**：SpringBoot 2.7.x + MyBatis-Plus 3.5.x + Maven 分模块
+> **项目定位**：纯用户端（C 端）后端服务，已完成核心业务逻辑开发
+
+### ✨ 核心功能
+
+- 👤 **用户系统**：注册登录、个人信息管理、在线状态追踪
+- 🏸 **约球社交**：发布约球、加入约球、退出/取消约球、约球列表查询
+- 🏟️ **场馆预约**：球馆查询、场地可用性查看、场地预订
+- 📝 **订单管理**：创建订单、锁单机制、订单查询
+- 🔔 **消息通知**：WebSocket 实时推送、离线消息存储、已读未读管理
+
+## 🛠️ 技术栈
+
+### 核心技术
+- **基础框架**：Spring Boot 2.7.x
+- **ORM 框架**：MyBatis-Plus 3.5.x（使用 XML 映射）
+- **构建工具**：Maven 3.6+（多模块管理）
 - **数据库**：MySQL 8.0
+
+### 中间件
 - **缓存**：Redis
 - **消息队列**：RabbitMQ
-- **认证**：JWT
 - **对象存储**：MinIO
-- **API 文档**：Knife4j
-- **工具库**：Lombok、commons-lang3、FastJSON
 
-## 模块架构
+### 安全与认证
+- **JWT 认证**：io.jsonwebtoken/jjwt 0.11.5
+- **密码加密**：BCrypt
+
+### 实时通信
+- **WebSocket**：Spring WebSocket（心跳机制、在线状态管理）
+
+### 工具库
+- Lombok、commons-lang3、FastJSON、PageHelper 分页
+
+### API 文档
+- Knife4j（Swagger 增强）
+
+## 📁 模块架构与功能关系
+
+### 模块依赖关系图
+```
+┌─────────────────────────────────────────────────────┐
+│              badminton-api (统一入口)                │
+│         配置管理、多环境支持 (admin/client)          │
+└──────────────────┬──────────────────────────────────┘
+                   │
+        ┌──────────┴──────────┐
+        │                     │
+┌───────▼────────┐   ┌────────▼────────┐
+│ badminton-admin│   │ badminton-client│
+│   (管理端)      │   │    (C 端)        │
+│               │   │ 10 个 Controller │
+│               │   │ - UserController │
+│               │   │ - GameController │
+│               │   │ - CourtController│
+│               │   │ - OrderController│
+│               │   │ - Notification...│
+└───────────────┘   └────────┬────────┘
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        │                     │                     │
+┌───────▼────────┐   ┌───────▼────────┐   ┌───────▼────────┐
+│ 公共服务模块   │   │  业务服务模块   │   │  基础设施模块   │
+│                │   │                │   │                │
+│ common-core    │   │ service-user   │   │ common-database│
+│ common-security│   │ service-game   │   │ common-redis   │
+│ common-minio   │   │ service-court  │   │ common-rabbitmq│
+└────────────────┘   │ service-order  │   └────────────────┘
+                     │ service-notif. │
+                     └────────────────┘
+```
+
+### 各模块职责详解
+
+#### 1️⃣ **badminton-api** - 统一 API 入口层
+**职责**：应用启动入口、配置文件管理
+**内容**：
+- `application.yml` - 公共配置
+- `application-admin.yml` - 管理端配置
+- `application-client.yml` - C 端配置
+**端口**：
+- C 端：8080
+- 管理端：8081
+
+---
+
+#### 2️⃣ **badminton-client** - C 端控制器层
+**职责**：接收 HTTP 请求、参数校验、调用 Service、返回响应
+**已实现的 Controller**：
+
+| Controller | 路径前缀 | 功能描述 |
+|-----------|---------|---------|
+| [`UserController`](badminton-client/src/main/java/com/badminton/client/controller/UserController.java) | `/client/v1/user` | 用户登录、注册、信息管理、密码修改、我的预约 |
+| [`GameController`](badminton-client/src/main/java/com/badminton/client/controller/GameController.java) | `/client/v1/game/invite` | 约球列表、详情、发布、加入、取消、退出 |
+| [`CourtController`](badminton-client/src/main/java/com/badminton/client/controller/CourtController.java) | `/client/v1/court` | 球馆列表、详情、场地可用性查询 |
+| [`CerateOderController`](badminton-client/src/main/java/com/badminton/client/controller/CerateOderController.java) | `/client/v1/order` | 订单创建、列表查询、详情查询 |
+| [`NotificationController`](badminton-client/src/main/java/com/badminton/client/controller/NotificationController.java) | `/client/v1/notification` | 消息列表、未读数量、标记已读、删除 |
+| [`UserGameController`](badminton-client/src/main/java/com/badminton/client/controller/UserGameController.java) | `/client/v1/my/game` | 我发布的约球、我加入的约球 |
+| [`FileUploadController`](badminton-client/src/main/java/com/badminton/client/controller/FileUploadController.java) | `/client/v1/file` | 单文件上传、多文件上传 |
+| [`UserOnlineController`](badminton-client/src/main/java/com/badminton/client/controller/UserOnlineController.java) | `/client/v1/user/online` | 查询用户在线状态 |
+| [`GameCommentController`](badminton-client/src/main/java/com/badminton/client/controller/GameCommentController.java) | `/client/v1/game/comment` | 评论发布、列表查询、点赞 |
+
+**统一响应格式**：`Result<T>`
+**统一接口前缀**：`/client/v1/`
+
+---
+
+#### 3️⃣ **badminton-common** - 公共能力模块
+
+##### badminton-common-core
+**职责**：核心工具类、统一响应、异常处理
+**内容**：
+- [`Result<T>`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/result/Result.java) - 统一响应格式封装
+- [`GlobalExceptionHandler`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/exception/GlobalExceptionHandler.java) - 全局异常处理器
+- [`BusinessException`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/exception/BusinessException.java) - 业务异常类
+- [`HttpStatus`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/constant/HttpStatus.java) - HTTP 状态码枚举（含自定义业务码）
+- DTO/VO 基类、分页结果封装
+
+##### badminton-common-database
+**职责**：数据库实体、Mapper 接口
+**内容**：
+- 实体类：`User`, `Court`, `CourtBooking`, `CourtBookingLock`, `CourtCourt`, `BaseEntity`
+- Mapper 接口（MyBatis XML 映射）
+
+##### badminton-common-security
+**职责**：安全认证相关
+**内容**：
+- [`JwtUtil`](badminton-common/badminton-common-security/src/main/java/com/badminton/common/security/util/JwtUtil.java) - JWT 工具类（生成/解析 Token）
+- [`UserQueryUtil`](badminton-common/badminton-common-security/src/main/java/com/badminton/common/security/util/UserQueryUtil.java) - 用户查询工具类（Token 解析、用户获取）
+- 拦截器配置
+
+##### badminton-common-redis
+**职责**：Redis 配置（当前未实际使用）
+**内容**：`RedisConfig` 配置类
+
+##### badminton-common-rabbitmq
+**职责**：RabbitMQ 配置（当前未实际使用）
+**内容**：`RabbitMQConfig` 配置类
+
+##### badminton-common-minio
+**职责**：MinIO 文件存储服务
+**内容**：
+- `MinioService` - 文件上传、下载、删除服务
+- `MinioUrlUtil` - 文件访问 URL 生成工具
+- 存储策略：按日期分目录 `/badminton-files/yyyy/MM/dd/uuid_timestamp.ext`
+
+---
+
+#### 4️⃣ **业务服务模块**
+
+##### badminton-service-user - 用户服务
+**职责**：用户管理、认证、在线状态
+**核心功能**：
+- ✅ 用户登录（手机号 + 密码，BCrypt 验证）
+- ✅ 用户注册
+- ✅ 个人信息管理（昵称、头像、城市、学校、羽毛球等级）
+- ✅ 密码修改
+- ✅ 我的预约列表查询
+- ✅ WebSocket 在线状态管理
+  - 心跳机制（heartbeat → heartbeat_ack）
+  - 在线/离线状态实时更新
+  - 最后心跳时间追踪
+
+**关键类**：
+- [`UserAuthService`](badminton-service-user/src/main/java/com/badminton/service/user/service/UserAuthService.java) - 用户认证服务
+- [`UserProfileService`](badminton-service-user/src/main/java/com/badminton/service/user/service/UserProfileService.java) - 用户资料服务
+- [`UserOnlineService`](badminton-service-user/src/main/java/com/badminton/service/user/service/UserOnlineService.java) - 在线状态服务
+- [`WebSocketServer`](badminton-service-user/src/main/java/com/badminton/service/user/WebSocket/WebSocketServer.java) - WebSocket 服务端
+
+---
+
+##### badminton-service-game - 约球服务
+**职责**：约球活动管理
+**核心功能**：
+- ✅ 发布约球（标题、内容、时间、地点、人数限制、等级要求）
+- ✅ 约球列表查询（支持城市、日期、等级筛选）
+- ✅ 约球详情查看
+- ✅ 加入约球（自动检查等级、人数、日期）
+- ✅ 取消约球（仅发布者可操作，通知所有参与者）
+- ✅ 退出约球（通知发布者）
+- ✅ 我发布的/我加入的约球查询
+
+**业务规则**：
+- 等级匹配：用户等级需在 [minLevel, maxLevel] 范围内
+- 人数控制：currentParticipants < maxParticipants 才能加入
+- 时间校验：过期约球不可加入
+- 幂等性：防止重复加入
+
+**关键类**：
+- [`GameService`](badminton-service-game/src/main/java/com/badminton/service/game/service/impl/GameServiceimpl.java) - 约球核心服务
+- [`UserGameQueryService`](badminton-service-game/src/main/java/com/badminton/service/game/service/impl/UserGameQueryServiceImpl.java) - 约球查询服务
+
+---
+
+##### badminton-service-court - 场馆服务
+**职责**：球馆与场地管理
+**核心功能**：
+- ✅ 球馆列表查询（支持城市、区域筛选）
+- ✅ 球馆详情查看（价格、营业时间、图片）
+- ✅ 场地可用性查询（按日期查看时间段状态）
+
+**数据结构**：
+```java
+CourtVO {
+  id, name, coverImage, address,
+  pricePerHour, city, district, cityCode,
+  status, businessHours, imagesList, description
+}
+
+TimeSlotVO {
+  startTime, endTime,
+  status (0:空闲 1:已预订 2:维修中 3:不可用)
+}
+```
+
+**关键类**：
+- [`CourtService`](badminton-service-court/src/main/java/com/badminton/service/court/service/CourtService.java) - 场馆服务
+
+---
+
+##### badminton-service-order - 订单服务
+**职责**：订单管理与锁单机制
+**核心功能**：
+- ✅ 创建订单（锁单机制）
+- ✅ 订单列表查询（按状态筛选）
+- ✅ 订单详情查询
+
+**核心流程**：
+1. **锁单**：创建 `CourtBookingLock` 记录（状态 0=待支付，30 分钟过期）
+2. **冲突检测**：检查时间段是否已被锁定或预订
+3. **价格计算**：根据时长和单价自动计算总价
+4. **双表设计**：
+   - `court_booking_locks`：待支付订单
+   - `orders`：已支付/已完成订单
+
+**状态码**：
+- 0: 待支付
+- 1: 已支付
+- 2: 已取消
+- 3: 已退款
+- 4: 已完成
+
+**关键类**：
+- [`OrderCreateService`](badminton-service-order/src/main/java/com/badminton/service/order/service/impl/OrderCreateServiceImpl.java) - 订单创建服务
+- [`OrderQueryService`](badminton-service-order/src/main/java/com/badminton/service/order/service/impl/OrderQueryServiceImpl.java) - 订单查询服务
+
+---
+
+##### badminton-service-notification - 通知服务
+**职责**：消息推送与管理
+**核心功能**：
+- ✅ 消息推送（系统通知、约球通知、互动通知）
+- ✅ 消息列表查询（分页、按类型/已读状态筛选）
+- ✅ 未读消息数量统计
+- ✅ 消息已读标记
+- ✅ 消息删除
+
+**推送策略**：
+```java
+// 1. 写入消息表（持久化）
+messageMapper.insert(message);
+
+// 2. 查询用户在线状态
+UserOnlineStatusDTO status = userOnlineService.getOnlineStatus(userId);
+
+// 3. 在线则 WebSocket 推送，离线则跳过（消息已存库）
+if (status.getOnlineStatus() == 1) {
+    WebSocketServer.sendMessageToUser(userId, content);
+}
+```
+
+**应用场景**：
+- 用户加入约球 → 通知发布者
+- 用户退出约球 → 通知发布者
+- 取消约球 → 通知所有参与者
+
+**关键类**：
+- [`GameNotificationService`](badminton-service-notification/src/main/java/com/badminton/service/notification/service/impl/GameNotificationServiceImpl.java) - 通知服务
+
+---
+
+### 模块间调用关系
 
 ```
-badminton-platform/
-├── badminton-api/                    # 统一API接口层
-├── badminton-admin/                  # 管理端模块
-├── badminton-client/                 # C端模块
-├── badminton-common/                 # 公共模块
-│   ├── badminton-common-core/        # 核心公共模块
-│   ├── badminton-common-database/    # 数据库公共模块
-│   ├── badminton-common-redis/       # Redis 公共模块
-│   ├── badminton-common-rabbitmq/    # RabbitMQ 公共模块
-│   ├── badminton-common-security/    # 安全公共模块
-│   └── badminton-common-minio/       # MinIO 文件存储公共模块
-├── badminton-service-user/           # 用户服务
-├── badminton-service-game/           # 约球服务
-├── badminton-service-court/          # 场馆服务
-├── badminton-service-order/          # 订单服务
-└── badminton-service-notification/    # 通知服务
+用户请求 → Controller → Service → Mapper → Database
+                    ↓
+              调用其他 Service
+                    ↓
+    ┌───────────────┼───────────────┐
+    │               │               │
+service-user   service-game   service-notification
+    │               │               │
+    └───────────────┴───────────────┘
+                    ↓
+            common-* (共享工具)
 ```
 
-## 快速开始
+**典型业务流程示例**：
+
+**用户加入约球**：
+1. `GameController.join()` 接收请求
+2. `GameService.join()` 处理业务逻辑
+3. 调用 `UserQueryUtil.getUserByToken()` 获取用户信息
+4. 调用 `gameMapper.join()` 更新参与人数
+5. 调用 `GameNotificationService.pushNotification()` 通知发布者
+6. `WebSocketServer.sendMessageToUser()` 实时推送消息
+
+---
+
+## 🚀 快速开始
 
 ### 1. 环境准备
 
-- JDK 1.8+
+**必需环境**：
+- JDK 17（项目使用 Java 17）
 - Maven 3.6+
 - MySQL 8.0+
-- Redis 6.0+
-- RabbitMQ 3.8+
+
+**可选环境**（根据需求）：
+- Redis 6.0+（预留，当前未使用）
+- RabbitMQ 3.8+（预留，当前未使用）
+- MinIO（文件上传功能需要）
 
 ### 2. 数据库初始化
 
-执行 `表结构.md` 中的SQL语句创建数据库和表。
+执行 `表结构.md` 中的 SQL 语句创建数据库和表。
+
+**核心数据表**：
+- `users` - 用户表
+- `game_invites` - 约球表
+- `game_participants` - 参与者表
+- `courts` - 球馆表
+- `court_courts` - 场地表
+- `court_bookings` - 预约表
+- `court_booking_locks` - 锁单表
+- `orders` - 订单表
+- `messages` - 消息表
+- `user_online_status` - 在线状态表
 
 ### 3. 配置修改
 
-修改 `badminton-api/src/main/resources/application-admin.yml` 和 `application-client.yml` 中的数据库、Redis、RabbitMQ、MinIO 配置。
+修改 `badminton-api/src/main/resources/application-client.yml` 中的配置：
 
-#### MinIO 配置说明
+#### 数据库配置
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/badminton_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: your_username
+    password: your_password
+```
 
+#### MinIO 配置（文件上传功能需要）
 ```yaml
 minio:
   endpoint: http://127.0.0.1:9000          # MinIO 服务器地址（后端访问）
-  accessKey: learnminio                     # 访问密钥
-  secretKey: LearnMinIO123!                 # 秘密密钥
-  bucketName: badminton-files               # 默认存储桶
-  publicEndpoint: http://26.88.17.21:9000   # 外部访问地址（用于生成文件 URL）
+  accessKey: your_access_key               # 访问密钥
+  secretKey: your_secret_key               # 秘密密钥
+  bucketName: badminton-files              # 默认存储桶
+  publicEndpoint: http://your-ip:9000      # 外部访问地址（用于生成文件 URL）
 ```
 
-**注意**：`publicEndpoint` 用于生成文件访问 URL，如果前端需要访问 MinIO 上的文件，需要配置此地址。
+**注意**：
+- `publicEndpoint` 用于生成文件访问 URL，如果前端需要访问 MinIO 上的文件，需要配置此地址
+- Redis、RabbitMQ 配置已在文件中预留，当前未实际使用
 
 ### 4. 启动项目
 
@@ -93,129 +399,205 @@ cd badminton-api
 mvn spring-boot:run -Dspring-boot.run.profiles=client
 ```
 
-### 5. 访问API文档
+### 5. 访问 API 文档
 
-- 管理端API文档：http://localhost:8081/doc.html
-- C端API文档：http://localhost:8080/doc.html
+启动后访问：
+- **C 端 API 文档**：http://localhost:8080/doc.html
+- **管理端 API 文档**：http://localhost:8081/doc.html（管理端功能预留）
 
-## 项目特点
+**API 测试工具**：推荐使用 Postman 或 Apifox
+
+## ✨ 项目特点
 
 ### 1. 严格分层架构
 
-- Controller层：接收请求参数（DTO），返回响应结果（VO）
-- Service层：业务逻辑处理
-- Mapper层：数据库操作
-- DO层：数据库实体
-- DTO层：数据传输对象（入参）
-- VO层：视图对象（出参）
+```
+Controller 层 → Service 层 → Mapper 层 → DO 层
+    ↓             ↓           ↓          ↓
+  接收请求     业务逻辑    数据库操作   数据库实体
+  (DTO)       (处理)      (SQL)      
+    ↓                                     
+  返回结果                                 
+  (VO)                                      
+```
+
+**数据流转**：
+- 入参：DTO（数据传输对象）
+- 出参：VO（视图对象）
+- 数据库映射：DO（数据库实体）
+- **禁止直接用实体接收/返回参数**
 
 ### 2. 统一规范
 
-- 统一响应格式：Result<T>
-- 统一异常处理：GlobalExceptionHandler
-- 统一认证方式：JWT
-- 统一接口前缀：/admin/v1/、/client/v1/、/service/v1/
-- 统一文件上传：MinioService + MinioUrlUtil
+- ✅ **统一响应格式**：[`Result<T>`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/result/Result.java)
+- ✅ **统一异常处理**：[`GlobalExceptionHandler`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/exception/GlobalExceptionHandler.java)
+- ✅ **统一认证方式**：JWT Token（Header 中传递 `Authorization: Bearer xxx`）
+- ✅ **统一接口前缀**：`/client/v1/`
+- ✅ **统一文件上传**：MinioService + MinioUrlUtil
+- ✅ **统一业务异常码**：[`HttpStatus`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/constant/HttpStatus.java) 枚举
 
-### 3. 若依风格
+### 3. 实时通信能力
 
-- 代码命名规范
-- 目录结构规范
-- CRUD写法规范
-- 兼容若依代码生成器使用
+**WebSocket 实现**：
+- ✅ 心跳保活机制（heartbeat / heartbeat_ack）
+- ✅ Token 认证建立连接
+- ✅ 在线状态数据库同步
+- ✅ 并发安全的 Session 管理（ConcurrentHashMap + synchronized）
+- ✅ 断线重连处理
 
-### 4. 企业级特性
+**端点路径**：`ws://localhost:8080/websocket?token=xxx`
 
-- 面向未来演进，预留微服务拆分空间
-- 统一响应格式封装
-- 全局异常处理
-- JWT认证
-- Redis 缓存
-- RabbitMQ 异步处理
-- 分布式锁
-- MinIO 文件存储与上传
+### 4. 高并发处理设计
 
-## 接口文档
+- ✅ **锁单机制**：防止超卖（唯一索引 + 事务）
+- ✅ **乐观锁**：ON DUPLICATE KEY UPDATE
+- ✅ **幂等性设计**：防止重复提交
+- ✅ **分布式锁预留**：Redis 集成
 
-详细的接口文档请参考 `约球搭子平台-接口文档.md`
+### 5. 企业级特性
 
-## 文件上传功能
-
-### 1. API 接口
-
-- **单文件上传**：`POST /client/v1/file/upload`
-- **多文件上传**：`POST /client/v1/file/uploads`
-
-### 2. 响应格式
-
-```json
-{
-  "code": 200,
-  "message": "上传成功",
-  "data": {
-    "url": "http://26.88.17.21:9000/badminton-files/2026/03/16/xxx.jpg",
-    "name": "test.jpg",
-    "success": true
-  }
-}
-```
-
-### 3. 技术实现
-
-- **MinioService**：核心文件服务类，提供上传、下载、删除等功能
-- **MinioUrlUtil**：URL 生成工具类，智能生成文件访问 URL
-  - 优先使用配置的公共访问地址
-  - 备用方案：生成预签名 URL（有效期 7 天）
-  - 兜底方案：返回相对路径
-
-### 4. 文件存储策略
-
-- 按日期分目录存储：`/badminton-files/yyyy/MM/dd/uuid_timestamp.ext`
-- 自动生成唯一文件名：UUID + 时间戳
-- 支持自定义存储桶
-
-## 表结构设计
-
-详细的表结构设计请参考 `表结构.md`
-
-## 模块化设计
-
-详细的模块化设计方案请参考 `约球搭子平台-模块化设计方案.md`
-
-## 开发规范
-
-### 1. 命名规范
-
-- 包名：全小写，用点分隔
-- 类名：大驼峰命名
-- 方法名/变量名：小驼峰命名
-- 常量：全大写，下划线分隔
-- 数据库字段：下划线分隔（自动转换为驼峰）
-
-### 2. 分层规范
-
-- Controller → Service → Mapper → DO
-- 入参用DTO、出参用VO、数据库映射用DO
-- 禁止直接用实体接收/返回参数
-
-### 3. 注释规范
-
-- 类注释：使用类级别注释说明类的职责
-- 方法注释：使用Swagger注解说明接口功能
-- 字段注释：使用ApiModelProperty注解说明字段含义
-
-## 注意事项
-
-1. 本项目骨架已生成完整结构，可直接导入IDEA开发
-2. 部分业务逻辑标注为TODO，需要根据实际需求完善
-3. 验证码、支付等功能需要接入第三方服务
-4. 建议使用若依代码生成器生成基础CRUD代码
-
-## 联系方式
-
-如有问题，请联系项目维护者。
+- ✅ 模块化设计，便于未来微服务拆分
+- ✅ 全局异常处理
+- ✅ JWT 认证 + BCrypt 密码加密
+- ✅ MinIO 分布式文件存储
+- ✅ 离线消息持久化
+- ✅ 详细的日志记录
 
 ---
 
-*文档版本：v1.0*  
-*更新时间：2026-02-26*
+## 📋 已实现功能清单
+
+### ✅ 用户模块
+- [x] 用户登录（手机号 + 密码）
+- [x] 用户注册
+- [x] 获取用户信息
+- [x] 修改用户信息
+- [x] 修改密码
+- [x] 我的预约列表查询
+- [x] WebSocket 在线状态管理
+- [x] 用户在线状态查询
+
+### ✅ 约球模块
+- [x] 获取约球列表（支持筛选）
+- [x] 约球详情查询
+- [x] 发布约球
+- [x] 加入约球
+- [x] 取消约球（发布者）
+- [x] 退出约球（参与者）
+- [x] 我发布的约球查询
+- [x] 我加入的约球查询
+
+### ✅ 场馆模块
+- [x] 获取球馆列表
+- [x] 球馆详情查询
+- [x] 场地可用性查询
+
+### ✅ 订单模块
+- [x] 创建订单（锁单）
+- [x] 订单列表查询
+- [x] 订单详情查询
+
+### ✅ 通知模块
+- [x] 消息列表查询
+- [x] 未读消息数量统计
+- [x] 标记消息为已读
+- [x] 删除消息
+- [x] WebSocket 实时推送
+
+### ✅ 文件上传模块
+- [x] 单文件上传
+- [x] 多文件上传
+- [x] MinIO 存储
+- [x] URL 自动生成
+
+### ⏳ 评论模块
+- [x] 发布评论
+- [x] 评论列表查询
+- [ ] 回复评论（预留）
+- [ ] 评论点赞（预留）
+
+### ❌ 未实现功能
+- [ ] 验证码发送（需接入第三方服务）
+- [ ] 在线支付（需接入支付宝/微信）
+- [ ] 订单支付流程
+- [ ] 订单取消定时任务
+- [ ] 管理端完整功能
+- [ ] 单元测试
+- [ ] 性能优化（Redis 缓存）
+- [ ] 消息队列异步处理（RabbitMQ）
+
+---
+
+## 📄 其他文档
+
+- **接口文档**：`约球搭子平台 - 接口文档.md`
+- **表结构设计**：`表结构.md`
+- **模块化设计**：`约球搭子平台 - 模块化设计方案.md`
+
+---
+
+## 💡 开发建议
+
+### 1. 代码规范
+
+- **包名**：全小写，用点分隔（如 `com.badminton.client.controller`）
+- **类名**：大驼峰命名（如 `UserController`）
+- **方法名/变量名**：小驼峰命名（如 `getUserById`）
+- **常量**：全大写，下划线分隔（如 `SUCCESS_CODE`）
+- **数据库字段**：下划线分隔（自动转换为驼峰）
+
+### 2. 开发流程
+
+1. **新增功能**：先在对应的 Service 模块添加接口和实现
+2. **Controller 调用**：在 Client 模块添加 Controller 接口
+3. **测试验证**：通过 API 文档或 Postman 测试
+4. **Git 提交**：使用语义化的 Commit 信息
+
+### 3. 调试技巧
+
+- 日志级别设置为 `debug` 查看详细 SQL
+- 使用 Knife4j 直接测试接口
+- WebSocket 连接问题查看浏览器 Console 和网络面板
+
+---
+
+## ⚠️ 注意事项
+
+1. ✅ **本项目可直接导入 IDEA 开发**
+2. ⏳ **部分业务逻辑已完善**，标注为 TODO 的项需要根据实际需求继续开发
+3. ❌ **验证码、支付等功能需要接入第三方服务**（当前未实现）
+4. 💡 **建议使用若依代码生成器生成基础 CRUD 代码**（可选）
+5. 🔧 **启动前请确保 MySQL 已启动并正确配置**
+6. 📝 **首次运行需先执行 SQL 脚本初始化数据库**
+
+---
+
+## 🤝 参与贡献
+
+欢迎提出 Issue 和 Pull Request！
+
+### 贡献方向
+- 🐛 Bug 修复
+- 📝 文档完善
+- ✨ 新功能开发
+- 🚀 性能优化
+- 💡 重构建议
+
+---
+
+## 📄 License
+
+本项目采用 MIT 许可证。详见 [LICENSE](LICENSE) 文件。
+
+---
+
+## 👤 关于作者
+
+本项目为个人学习实践项目，旨在展示 Spring Boot 全栈开发能力。
+
+如有问题，欢迎通过 Issue 联系。
+
+---
+
+*文档版本：v2.0*  
+*最后更新：2026-03-23*
