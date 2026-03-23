@@ -19,8 +19,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/badminton_app?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&allowMultiQueries=true
-    username: root
-    password: 123456
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:your_database_password}
     type: com.alibaba.druid.pool.DruidDataSource
     druid:
       initial-size: 5
@@ -36,11 +36,11 @@ spring:
       pool-prepared-statements: true
       max-pool-prepared-statement-per-connection-size: 20
   
-  # Redis配置
+  # Redis 配置
   redis:
-    host: localhost
-    port: 6379
-    password:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
     database: 0
     timeout: 5000ms
     jedis:
@@ -52,24 +52,24 @@ spring:
   
   # RabbitMQ 配置
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
     virtual-host: /
 
 # MinIO 对象存储配置
 minio:
-  endpoint: http://127.0.0.1:9000
-  accessKey: learnminio
-  secretKey: LearnMinIO123!
+  endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}
+  accessKey: ${MINIO_ACCESS_KEY:your_minio_access_key_here}
+  secretKey: ${MINIO_SECRET_KEY:your_minio_secret_key_here}
   bucketName: badminton-files
   # 外部访问的 MinIO 地址（用于生成文件 URL）
-  publicEndpoint: http://26.88.17.21:9000
+  publicEndpoint: ${MINIO_PUBLIC_ENDPOINT:http://your-public-ip:9000}
 
-# JWT配置
+# JWT 配置
 jwt:
-  secret: badminton-platform-secret-key-2024
+  secret: ${JWT_SECRET:change-this-to-random-string-in-production}
   expiration: 7200000
 
 # 客户端特定配置
