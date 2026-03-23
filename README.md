@@ -348,30 +348,80 @@ service-user   service-game   service-notification
 
 ### 3. 配置修改
 
-修改 `badminton-api/src/main/resources/application-client.yml` 中的配置：
+#### 方式一：直接修改配置文件（推荐新手）
 
-#### 数据库配置
+1. **复制配置文件模板**（如已存在可跳过）：
+```bash
+cp badminton-api/src/main/resources/application-client.example.yml \
+   badminton-api/src/main/resources/application-client.yml
+```
+
+2. **编辑 `application-client.yml`**，修改以下关键配置：
+
 ```yaml
+# ==================== 数据库配置（必填） ====================
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/badminton_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-    username: your_username
-    password: your_password
-```
+    username: root                          # 你的数据库用户名
+    password: your_database_password        # 【必填】你的数据库密码
 
-#### MinIO 配置（文件上传功能需要）
-```yaml
+# ==================== MinIO 配置（文件上传需要） ====================
 minio:
-  endpoint: http://127.0.0.1:9000          # MinIO 服务器地址（后端访问）
-  accessKey: your_access_key               # 访问密钥
-  secretKey: your_secret_key               # 秘密密钥
-  bucketName: badminton-files              # 默认存储桶
-  publicEndpoint: http://your-ip:9000      # 外部访问地址（用于生成文件 URL）
+  accessKey: your_minio_access_key          # 【必填】MinIO 访问密钥
+  secretKey: your_minio_secret_key          # 【必填】MinIO 秘密密钥
+  publicEndpoint: http://your-ip:9000       # 【必填】外部访问地址
+
+# ==================== JWT 认证配置（必填） ====================
+jwt:
+  secret: your-random-secret-key-here       # 【必填】JWT 密钥，建议随机字符串
 ```
 
-**注意**：
-- `publicEndpoint` 用于生成文件访问 URL，如果前端需要访问 MinIO 上的文件，需要配置此地址
-- Redis、RabbitMQ 配置已在文件中预留，当前未实际使用
+#### 方式二：使用环境变量（推荐）
+
+```bash
+# Linux/Mac
+export DB_PASSWORD=your_password
+export MINIO_ACCESS_KEY=your_key
+export MINIO_SECRET_KEY=your_secret
+export JWT_SECRET=your_random_secret
+mvn spring-boot:run -Dspring-boot.run.profiles=client
+
+# Windows PowerShell
+$env:DB_PASSWORD="your_password"
+$env:MINIO_ACCESS_KEY="your_key"
+$env:MINIO_SECRET_KEY="your_secret"
+$env:JWT_SECRET="your_random_secret"
+mvn spring-boot:run -Dspring-boot.run.profiles=client
+```
+
+#### 配置项说明
+
+| 配置项 | 环境变量 | 默认值 | 说明 |
+|--------|---------|--------|------|
+| 数据库用户名 | `DB_USERNAME` | `root` | MySQL 用户名 |
+| 数据库密码 | `DB_PASSWORD` | 无 | **【必填】** MySQL 密码 |
+| Redis 主机 | `REDIS_HOST` | `localhost` | Redis 地址（当前未使用） |
+| Redis 密码 | `REDIS_PASSWORD` | 空 | Redis 密码（可选） |
+| MinIO AccessKey | `MINIO_ACCESS_KEY` | 无 | **【必填】** MinIO 密钥 |
+| MinIO SecretKey | `MINIO_SECRET_KEY` | 无 | **【必填】** MinIO 密钥 |
+| MinIO 公共地址 | `MINIO_PUBLIC_ENDPOINT` | `http://your-public-ip:9000` | 文件访问 URL |
+| JWT 密钥 | `JWT_SECRET` | `change-this-to-random-string-in-production` | **【必填】** Token 签名密钥 |
+
+#### JWT 密钥生成方法
+
+**重要**：生产环境必须使用随机字符串！
+
+- **方法 1（在线）**：访问 https://randomkeygen.com/ 生成
+- **方法 2（命令行）**：`openssl rand -base64 32`
+- **方法 3（Python）**：`python -c "import secrets; print(secrets.token_urlsafe(32))"`
+- **方法 4（手动）**：随意输入一串至少 32 位的随机字符
+
+#### 注意事项
+
+1. ⚠️ **首次运行前必须先修改配置**，否则项目无法启动
+2. 🔒 **开源版本已移除真实密码**，请根据自己的环境配置
+3. 📝 详细配置示例参考 [`application-client.example.yml`](badminton-api/src/main/resources/application-client.example.yml)
+4. 🛡️ 不要将包含真实密码的配置文件提交到 Git
 
 ### 4. 启动项目
 
@@ -563,12 +613,35 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 
 ## ⚠️ 注意事项
 
+### 配置相关
+
 1. ✅ **本项目可直接导入 IDEA 开发**
-2. ⏳ **部分业务逻辑已完善**，标注为 TODO 的项需要根据实际需求继续开发
-3. ❌ **验证码、支付等功能需要接入第三方服务**（当前未实现）
-4. 💡 **建议使用若依代码生成器生成基础 CRUD 代码**（可选）
-5. 🔧 **启动前请确保 MySQL 已启动并正确配置**
-6. 📝 **首次运行需先执行 SQL 脚本初始化数据库**
+2. 🔒 **开源版本已移除所有敏感信息**，使用环境变量占位符
+3. ⚠️ **首次运行前必须修改配置文件**：
+   - 数据库密码（`DB_PASSWORD`）
+   - MinIO 密钥（`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`）
+   - JWT 密钥（`JWT_SECRET`，建议使用随机字符串）
+4. 📝 **配置方法**：
+   - 方式一：直接修改 `application-client.yml`（推荐新手）
+   - 方式二：使用环境变量（推荐生产环境）
+5. 📋 **详细配置示例**参考 [`application-client.example.yml`](badminton-api/src/main/resources/application-client.example.yml)
+6. 🛡️ **不要提交敏感信息**：`.gitignore` 已配置忽略 `*.local.yml` 文件
+
+### 开发相关
+
+7. ⏳ **部分业务逻辑已完善**，标注为 TODO 的项需要根据实际需求继续开发
+8. ❌ **验证码、支付等功能需要接入第三方服务**（当前未实现）
+9. 💡 **建议使用若依代码生成器生成基础 CRUD 代码**（可选）
+10. 🔧 **启动前请确保 MySQL 已启动并正确配置**
+11. 📝 **首次运行需先执行 SQL 脚本初始化数据库**
+
+### 部署相关
+
+12. 🔐 **生产环境部署时**：
+    - 必须修改 JWT 密钥为随机字符串（至少 32 位）
+    - 数据库密码不要使用弱密码
+    - MinIO 密钥应妥善保管
+    - 建议使用环境变量或配置中心管理敏感信息
 
 ---
 
