@@ -2,9 +2,9 @@ package com.badminton.service.game.service.impl;
 
 import com.badminton.common.core.domain.dto.QueryDTO;
 import com.badminton.common.core.domain.vo.UserSimpleVO;
+import com.badminton.common.core.dto.PushNotificationRequest;
 import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.result.PageResult;
-import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.game.domain.dto.PublishCommentDTO;
 import com.badminton.service.game.domain.vo.GameCommentVo;
@@ -14,7 +14,7 @@ import com.badminton.service.game.mapper.GameCommentMapper;
 import com.badminton.service.game.mapper.GameMapper;
 import com.badminton.service.game.service.GameCommentService;
 import com.badminton.common.core.feign.UserFeignClient;
-import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
+import com.badminton.common.core.feign.GameNotificationFeignClient;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
@@ -30,17 +30,14 @@ import java.util.List;
 public class GameCommentServiceimpl implements GameCommentService {
     @Autowired
     private GameCommentMapper gameCommentMapper;
-    
     @Autowired
     private UserFeignClient userFeignClient;
-    @Autowired
-    private JwtUtil jwtUtil;
     @Autowired
     private UserQueryUtil userQueryUtil;
     @Autowired
     private GameMapper gameMapper;
     @Autowired
-    private GameNotificationServiceImpl gameNotificationServiceimpl;
+    private GameNotificationFeignClient gameNotificationFeignClient;
     /**
      * 获取评论列表
      *
@@ -179,14 +176,15 @@ public class GameCommentServiceimpl implements GameCommentService {
                 
         // 执行推送
         if (targetUserId != null) {
-            gameNotificationServiceimpl.pushNotification(
-                    targetUserId, 
-                    3,  // 互动通知
-                    title, 
-                    publishCommentDTO.getContent(), 
-                    comment.getId(), 
-                    "COMMENT"
+            PushNotificationRequest request = new PushNotificationRequest(
+                targetUserId, 
+                3,  // 互动通知
+                title, 
+                publishCommentDTO.getContent(), 
+                comment.getId(), 
+                "COMMENT"
             );
+            gameNotificationFeignClient.pushNotification(request);
         }
                 
         log.info("评论保存成功，评论 ID：{}", comment.getId());

@@ -35,11 +35,11 @@
             <groupId>com.badminton</groupId>
             <artifactId>badminton-common-rabbitmq</artifactId>
         </dependency>
-        <!-- 通知模块的pom.xml添加用户模块依赖 -->
         <dependency>
             <groupId>com.badminton</groupId>
-            <artifactId>badminton-service-user</artifactId>
+            <artifactId>badminton-common-security</artifactId>
         </dependency>
+        
         <!-- SpringBoot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

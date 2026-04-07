@@ -1,7 +1,9 @@
 package com.badminton.service.game.service.impl;
 
+import com.badminton.common.core.dto.PushNotificationRequest;
 import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.exception.BusinessException;
+import com.badminton.common.core.feign.GameNotificationFeignClient;
 import com.badminton.common.core.feign.UserFeignClient;
 import com.badminton.common.database.entity.Court;
 import com.badminton.common.database.mapper.CourtMapper;
@@ -10,7 +12,6 @@ import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.game.domain.dto.PublishInviteDTO;
 import com.badminton.service.game.entity.GameParticipant;
 import com.badminton.service.game.mapper.GameParticipantMapper;
-import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.badminton.common.core.result.PageResult;
@@ -59,7 +60,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     private JwtUtil jwtUtil;
 
     @Autowired
-    private GameNotificationServiceImpl gameNotificationService;
+    private GameNotificationFeignClient gameNotificationFeignClient;
 
     @Autowired
     private UserQueryUtil userQueryUtil;
@@ -350,7 +351,16 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         }
         
         //9. 通知发起者，用户加入了约球
-        gameNotificationService.pushNotification(gameInvite.getPublisherId(), 2, "约球", "用户" + user.getNickname() + "已加入约球", inviteId, "game");
+        PushNotificationRequest request = new PushNotificationRequest(
+            gameInvite.getPublisherId(), 
+            2, 
+            "约球", 
+            "用户" + user.getNickname() + "已加入约球", 
+            inviteId, 
+            "game"
+        );
+        gameNotificationFeignClient.pushNotification(request);
+        log.info("已通知发起者，用户已加入约球");
         return affectedRows;
     }
 
@@ -417,14 +427,15 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             try {
                 Long participantUserId = gameParticipant.getUserId();
                 log.info("准备通知参与者 userId={}", participantUserId);
-                gameNotificationService.pushNotification(
-                        participantUserId,
-                        2,
-                        "约球取消",
-                        "您加入的约球已被取消",
-                        inviteId,
-                        "GameInvite_cancel"
+                PushNotificationRequest request = new PushNotificationRequest(
+                    participantUserId,
+                    2,
+                    "约球取消",
+                    "您加入的约球已被取消",
+                    inviteId,
+                    "GameInvite_cancel"
                 );
+                gameNotificationFeignClient.pushNotification(request);
                 log.info("通知参与者 userId={} 成功", participantUserId);
             } catch (Exception e) {
                 // 记录错误但不中断整个流程，继续通知其他用户
@@ -458,14 +469,15 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         
         //4.通知发起者，用户退出了约球
         try {
-            gameNotificationService.pushNotification(
-                    gameInvite.getPublisherId(),
-                    2,
-                    "用户退出",
-                    "用户" + user.getNickname() + "已退出约球",
-                    inviteId,
-                    "GameInvite_quit"
+            PushNotificationRequest request = new PushNotificationRequest(
+                gameInvite.getPublisherId(),
+                2,
+                "用户退出",
+                "用户" + user.getNickname() + "已退出约球",
+                inviteId,
+                "GameInvite_quit"
             );
+            gameNotificationFeignClient.pushNotification(request);
             log.info("已通知发起者：用户{}退出约球", user.getNickname());
         } catch (Exception e) {
             log.error("通知发起者失败：{}", e.getMessage(), e);
