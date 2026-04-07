@@ -27,6 +27,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")  // 允许所有路径
                 .allowedOrigins("http://localhost:8082")
+                .allowedOriginPatterns("http://47.94.108.18:8082")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")  // 允许的请求方法
                 .allowedHeaders("*")  // 允许所有请求头
                 .allowCredentials(true)  // 允许携带凭证（如 Token、Cookie）
@@ -39,7 +40,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
-        config.addAllowedOrigin("http://localhost:8082");  // 允许前端地址
+        config.addAllowedOrigin("http://47.94.108.18:8082");  // 允许前端地址
+        config.addAllowedOrigin("http://localhost:8082");
         config.addAllowedMethod("*");  // 允许所有请求方法
         config.addAllowedHeader("*");  // 允许所有请求头
         config.setAllowCredentials(true);  // 允许携带凭证
@@ -60,6 +62,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/client/v1/auth/login",
                         "/client/v1/auth/register",
                         "/client/v1/auth/send-code",
+                        "/internal/**",  // 内部服务调用接口，不需要认证
                         "/doc.html",
                         "/swagger-resources/**",
                         "/v2/api-docs",

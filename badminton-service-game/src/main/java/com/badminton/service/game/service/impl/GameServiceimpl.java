@@ -1,23 +1,22 @@
 package com.badminton.service.game.service.impl;
 
+import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.exception.BusinessException;
+import com.badminton.common.core.feign.UserFeignClient;
+import com.badminton.common.database.entity.Court;
+import com.badminton.common.database.mapper.CourtMapper;
 import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.game.domain.dto.PublishInviteDTO;
 import com.badminton.service.game.entity.GameParticipant;
 import com.badminton.service.game.mapper.GameParticipantMapper;
 import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
-import com.badminton.common.database.entity.User;
-import com.badminton.common.database.mapper.UserMapper;
-import com.badminton.common.database.mapper.CourtMapper;
-import com.badminton.common.database.entity.Court;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.badminton.common.core.result.PageResult;
 import com.badminton.common.core.util.CityCodeUtil;
 import com.badminton.common.core.util.RegionInfo;
 import com.badminton.service.game.domain.dto.GameInviteListQueryDTO;
-import com.badminton.service.game.domain.dto.MyPublishedGamesQueryDTO;
 import com.badminton.service.game.domain.vo.GameInviteVO;
 import com.badminton.service.game.entity.GameInvite;
 import com.badminton.service.game.mapper.GameMapper;
@@ -32,10 +31,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -54,10 +50,10 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     private CityCodeUtil cityCodeUtil;
 
     @Autowired
-    private UserMapper userMapper;
+    private CourtMapper courtMapper;
 
     @Autowired
-    private CourtMapper courtMapper;
+    private UserFeignClient userFeignClient;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -126,8 +122,8 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                     GameInviteVO vo = new GameInviteVO();
                     BeanUtils.copyProperties(item, vo);
                     
-                    // 填充发布者信息
-                    User publisher = userMapper.selectById(item.getPublisherId());
+                    // 填充发布者信息（通过 Feign 调用）
+                    UserDTO publisher = userFeignClient.getUserById(item.getPublisherId());
                     if (publisher != null) {
                         vo.setPublisherNickname(publisher.getNickname());
                         vo.setPublisherAvatarUrl(publisher.getAvatarUrl());
@@ -166,8 +162,8 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         if (gameInvite == null) {
             throw new BusinessException("邀请不存在");
         }
-        //2. 获取发布者信息
-        User user = userMapper.selectById(gameInvite.getPublisherId());
+        //2. 获取发布者信息（通过 Feign 调用）
+        UserDTO user = userFeignClient.getUserById(gameInvite.getPublisherId());
         //3. 构建 VO
         GameInviteVO gameInviteVO = new GameInviteVO();
         BeanUtils.copyProperties(gameInvite, gameInviteVO);
@@ -217,7 +213,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             throw new BusinessException("结束时间不能为空");
         }
         //2.获取发布者信息（使用工具类简化）
-        User user = userQueryUtil.getUserByToken(token);
+        UserDTO user = userQueryUtil.getUserByToken(token);
         log.info("发布者昵称：{}", user.getNickname());
         //3. 构建实体
         GameInvite gameInvite = new GameInvite();
@@ -282,7 +278,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     public Integer join(String token, Long inviteId) {
         log.info("加入约球");
         //1.获取用户信息（使用工具类简化）
-        User user = userQueryUtil.getUserByToken(token);
+        UserDTO user = userQueryUtil.getUserByToken(token);
         log.info("用户昵称：{}", user.getNickname());
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
@@ -365,7 +361,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     public Integer cancel(String token, Long inviteId) {
         log.info("取消约球");
         //1.获取发布者信息（使用工具类简化）
-        User user = userQueryUtil.getUserByToken(token);
+        UserDTO user = userQueryUtil.getUserByToken(token);
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {
@@ -447,7 +443,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     public Integer quit(String token, Long inviteId) {
         log.info("退出约球");
         //1.获取用户信息（使用工具类简化）
-        User user = userQueryUtil.getUserByToken(token);
+        UserDTO user = userQueryUtil.getUserByToken(token);
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {

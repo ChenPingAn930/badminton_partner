@@ -1,6 +1,5 @@
 package com.badminton.service.user.WebSocket;
 
-import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.user.service.UserOnlineService;
 import lombok.extern.slf4j.Slf4j;
@@ -25,21 +24,17 @@ public class WebSocketServer {
     // 静态变量存储 ApplicationContext，用于手动获取 Bean
     private static org.springframework.context.ApplicationContext applicationContext;
     
-    // 注入 UserOnlineService（用于更新数据库中的心跳时间）
-    @Autowired
-    private UserOnlineService userOnlineService;
-    
-    // 注入 JWT 工具类（用于解析 token 获取用户ID）
-    @Autowired
-    private JwtUtil jwtUtil;
-    
-    // 注入用户查询工具类（用于从 token 获取用户信息）
-    @Autowired
-    private UserQueryUtil userQueryUtil;
-    
     // 核心容器：存储 在线用户ID 和 对应的 WebSocket 连接
     // ConcurrentHashMap 是线程安全的，多用户同时连接也不会出问题
     private static ConcurrentHashMap<Long, Session> onlineUsers = new ConcurrentHashMap<>();
+
+    /**
+     * 设置 ApplicationContext（Spring 启动时自动调用）
+     */
+    @Autowired
+    public void setApplicationContext(org.springframework.context.ApplicationContext context) {
+        WebSocketServer.applicationContext = context;
+    }
 
     // -------------------------- 1. 前端建立连接时触发 --------------------------
     @OnOpen
@@ -62,12 +57,7 @@ public class WebSocketServer {
         // 2. ✅ 使用工具类解析 token 获取真实的 userId（防止伪造）
         Long userId;
         try {
-            // 如果 userQueryUtil 为 null，从 ApplicationContext 获取
-            UserQueryUtil queryUtil = userQueryUtil;
-            if (queryUtil == null && applicationContext != null) {
-                queryUtil = applicationContext.getBean(UserQueryUtil.class);
-            }
-            
+            UserQueryUtil queryUtil = applicationContext.getBean(UserQueryUtil.class);
             if (queryUtil == null) {
                 log.error("无法获取 UserQueryUtil 实例");
                 return;
@@ -88,12 +78,7 @@ public class WebSocketServer {
     
         // 4. 【已实现】更新数据库中的用户在线状态为 1（在线）
         try {
-            // 如果 userOnlineService 为 null，从 ApplicationContext 获取
-            UserOnlineService service = userOnlineService;
-            if (service == null && applicationContext != null) {
-                service = applicationContext.getBean(UserOnlineService.class);
-            }
-            
+            UserOnlineService service = applicationContext.getBean(UserOnlineService.class);
             if (service != null) {
                 service.updateOnlineStatus(userId, 1);
                 log.debug("用户{}的在线状态已更新为在线", userId);
@@ -120,12 +105,7 @@ public class WebSocketServer {
     
         // 3. 【已实现】更新数据库中的用户在线状态为 0（离线）
         try {
-            // 如果 userOnlineService 为 null，从 ApplicationContext 获取
-            UserOnlineService service = userOnlineService;
-            if (service == null && applicationContext != null) {
-                service = applicationContext.getBean(UserOnlineService.class);
-            }
-            
+            UserOnlineService service = applicationContext.getBean(UserOnlineService.class);
             if (service != null) {
                 service.updateOnlineStatus(userId, 0);
                 log.debug("用户{}的在线状态已更新为离线", userId);
@@ -156,12 +136,7 @@ public class WebSocketServer {
             log.debug("收到用户{}的心跳，更新最后心跳时间", userId);
             // 3. 调用 Service 方法，更新数据库中的最后心跳时间
             try {
-                // 如果 userOnlineService 为 null，从 ApplicationContext 获取
-                UserOnlineService onlineService = userOnlineService;
-                if (onlineService == null && applicationContext != null) {
-                    onlineService = applicationContext.getBean(UserOnlineService.class);
-                }
-                
+                UserOnlineService onlineService = applicationContext.getBean(UserOnlineService.class);
                 if (onlineService == null) {
                     log.error("无法获取 UserOnlineService 实例");
                     return;
@@ -245,24 +220,19 @@ public class WebSocketServer {
         
         try {
             // 使用用户属性存储 userId，避免重复解析
-            Long userId = (Long) session.getUserProperties().get("userId");
-            if (userId != null) {
-                return userId;
+            Long cachedUserId = (Long) session.getUserProperties().get("userId");
+            if (cachedUserId != null) {
+                return cachedUserId;
             }
             
             // 第一次获取，需要解析 token
-            // 如果 userQueryUtil 为 null，说明是通过 Tomcat 创建的实例，需要从 ApplicationContext 获取
-            UserQueryUtil queryUtil = userQueryUtil;
-            if (queryUtil == null && applicationContext != null) {
-                queryUtil = applicationContext.getBean(UserQueryUtil.class);
-            }
-            
+            UserQueryUtil queryUtil = applicationContext.getBean(UserQueryUtil.class);
             if (queryUtil == null) {
                 log.error("无法获取 UserQueryUtil 实例");
                 return null;
             }
             
-            userId = queryUtil.getUserIdFromToken(token);
+            Long userId = queryUtil.getUserIdFromToken(token);
             session.getUserProperties().put("userId", userId);
             return userId;
         } catch (Exception e) {
@@ -304,14 +274,6 @@ public class WebSocketServer {
             // 其他异常才记录
             log.warn("关闭 WebSocket 连接时发生异常：{}", e.getMessage());
         }
-    }
-
-    /**
-     * 设置 ApplicationContext（Spring 启动时自动调用）
-     */
-    @Autowired
-    public void setApplicationContext(org.springframework.context.ApplicationContext context) {
-        WebSocketServer.applicationContext = context;
     }
     
     // -------------------------- 5. 给指定用户发消息（核心工具方法） --------------------------

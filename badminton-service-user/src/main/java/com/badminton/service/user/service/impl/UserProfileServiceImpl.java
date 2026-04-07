@@ -1,5 +1,6 @@
 package com.badminton.service.user.service.impl;
 
+import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.exception.BusinessException;
 import com.badminton.common.core.util.CityCodeUtil;
 import com.badminton.common.core.util.RegionInfo;
@@ -10,11 +11,11 @@ import com.badminton.service.user.domain.dto.UserUpdateDTO;
 import com.badminton.service.user.domain.dto.MyBookingQueryDTO;
 import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
-import com.badminton.common.database.entity.User;
+import com.badminton.service.user.entity.User;
 import com.badminton.common.database.entity.CourtBooking;
 import com.badminton.common.database.entity.Court;
 import com.badminton.common.database.entity.CourtCourt;
-import com.badminton.common.database.mapper.UserMapper;
+import com.badminton.service.user.mapper.UserMapper;
 import com.badminton.common.database.mapper.CourtBookingMapper;
 import com.badminton.common.database.mapper.CourtMapper;
 import com.badminton.common.database.mapper.CourtCourtMapper;
@@ -71,8 +72,8 @@ public class UserProfileServiceImpl implements UserProfileService {
         log.info("获取用户信息");
         
         // 使用工具类获取用户（简化代码）
-        User user = userQueryUtil.getUserByToken(token);
-        
+        UserDTO user = userQueryUtil.getUserByToken(token);
+        log.info("工具类获取用户信息：{}", user);
         // 封装成 VO
         UserProfileVO userProfileVO = new UserProfileVO();
         BeanUtils.copyProperties(user, userProfileVO);
@@ -94,7 +95,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         log.info("更新用户信息");
         
         // 使用工具类获取用户（简化代码）
-        User oldUser = userQueryUtil.getUserByToken(token);
+        UserDTO oldUser = userQueryUtil.getUserByToken(token);
         
         User user = new User();
         BeanUtils.copyProperties(oldUser, user);
@@ -140,8 +141,10 @@ public class UserProfileServiceImpl implements UserProfileService {
         if (updatePasswordDTO.getNewPassword().equals(updatePasswordDTO.getOldPassword())) {
             throw new BusinessException("新旧密码不能一致");
         }
-        //2.根据 user_key 查询用户（使用工具类简化）
-        User user = userQueryUtil.getUserByToken(token);
+        //2.根据 user_key 查询用户
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(User::getUserKey, jwtUtil.getUserKeyFromToken(token));
+        User user = userMapper.selectOne(wrapper);
         //3.判断旧密码是否正确
         if (!PasswordUtil.matches(updatePasswordDTO.getOldPassword(), user.getPassword())) {
             throw new BusinessException("旧密码错误");
@@ -150,10 +153,10 @@ public class UserProfileServiceImpl implements UserProfileService {
         user.setPassword(PasswordUtil.encode(updatePasswordDTO.getNewPassword()));
         
         // 构建更新条件（根据用户 ID 更新）
-        QueryWrapper<User> wrapper = new QueryWrapper<>();
-        wrapper.eq("id", user.getId());
+        QueryWrapper<User> wrappers = new QueryWrapper<>();
+        wrappers.eq("id", user.getId());
         
-        int update = userMapper.update(user, wrapper);
+        int update = userMapper.update(user, wrappers);
         return update;
     }
 
@@ -165,7 +168,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         log.info("开始查询我的预约列表，查询条件：{}", queryDTO);
         
         // 1. 从 token 中获取用户信息
-        User user = userQueryUtil.getUserByToken(token);
+        UserDTO user = userQueryUtil.getUserByToken(token);
         
         // 2. 设置默认分页参数
         int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;

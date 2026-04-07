@@ -1,8 +1,8 @@
 package com.badminton.service.user.service.impl;
 
 import com.badminton.common.core.domain.dto.UserOnlineStatusDTO;
-import com.badminton.common.database.entity.User;
-import com.badminton.common.database.mapper.UserMapper;
+import com.badminton.service.user.entity.User;
+import com.badminton.service.user.mapper.UserMapper;
 import com.badminton.service.user.service.UserOnlineService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;

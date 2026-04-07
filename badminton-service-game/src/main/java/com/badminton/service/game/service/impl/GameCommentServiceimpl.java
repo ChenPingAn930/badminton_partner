@@ -2,6 +2,7 @@ package com.badminton.service.game.service.impl;
 
 import com.badminton.common.core.domain.dto.QueryDTO;
 import com.badminton.common.core.domain.vo.UserSimpleVO;
+import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.result.PageResult;
 import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
@@ -12,29 +13,26 @@ import com.badminton.service.game.entity.GameInvite;
 import com.badminton.service.game.mapper.GameCommentMapper;
 import com.badminton.service.game.mapper.GameMapper;
 import com.badminton.service.game.service.GameCommentService;
-import com.badminton.common.security.jwt.JwtUtil;
-import com.badminton.common.database.entity.User;
-import com.badminton.common.database.mapper.UserMapper;
+import com.badminton.common.core.feign.UserFeignClient;
 import com.badminton.service.notification.service.impl.GameNotificationServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 @Slf4j
 @Service
 public class GameCommentServiceimpl implements GameCommentService {
     @Autowired
     private GameCommentMapper gameCommentMapper;
+    
     @Autowired
-    private UserMapper userMapper;
+    private UserFeignClient userFeignClient;
     @Autowired
     private JwtUtil jwtUtil;
     @Autowired
@@ -72,8 +70,8 @@ public class GameCommentServiceimpl implements GameCommentService {
             GameCommentVo vo = new GameCommentVo();
             // 使用 BeanUtils 复制属性
             BeanUtils.copyProperties(comment, vo);
-            // 根据 user_id 查询用户信息并封装
-            User user = userMapper.selectById(comment.getUserId());
+            // 根据 user_id 查询用户信息并封装（通过 Feign）
+            UserDTO user = userFeignClient.getUserById(comment.getUserId());
             if (user != null) {
                 UserSimpleVO userSimpleVO = new UserSimpleVO();
                 BeanUtils.copyProperties(user, userSimpleVO);
@@ -81,7 +79,7 @@ public class GameCommentServiceimpl implements GameCommentService {
             }
             // 如果有回复的用户 ID，也查询其信息
             if (comment.getReplyToUserId() != null) {
-                User replyToUser = userMapper.selectById(comment.getReplyToUserId());
+                UserDTO replyToUser = userFeignClient.getUserById(comment.getReplyToUserId());
                 if (replyToUser != null) {
                     UserSimpleVO replyToUserVO = new UserSimpleVO();
                     BeanUtils.copyProperties(replyToUser, replyToUserVO);
@@ -116,7 +114,7 @@ public class GameCommentServiceimpl implements GameCommentService {
         }
         //1.1 如果没有父级评论，则设置父级评论 ID 为 0
         //2. 获取用户唯一标识（使用工具类简化）
-        User user = userQueryUtil.getUserByToken(token);
+        UserDTO user = userQueryUtil.getUserByToken(token);
         
         //3. 构建评论对象
         GameComment comment = new GameComment();
