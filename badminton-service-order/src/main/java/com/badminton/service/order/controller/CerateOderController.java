@@ -1,4 +1,4 @@
-package com.badminton.client.controller;
+package com.badminton.service.order.controller;
 
 import com.badminton.common.core.result.Result;
 import com.badminton.service.order.domain.dto.CreateOrderDTO;

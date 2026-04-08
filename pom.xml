@@ -249,7 +249,7 @@
 
             <dependency>
                 <groupId>com.badminton</groupId>
-                <artifactId>badminton-client</artifactId>
+                <artifactId>badminton-gateway</artifactId>
                 <version>${badminton.version}</version>
             </dependency>
             <dependency>
@@ -263,7 +263,7 @@
     <modules>
         <module>badminton-api</module>
 
-        <module>badminton-client</module>
+        <module>badminton-gateway</module>
         <module>badminton-common/badminton-common-core</module>
         <module>badminton-common/badminton-common-database</module>
         <module>badminton-common/badminton-common-redis</module>

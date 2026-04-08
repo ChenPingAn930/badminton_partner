@@ -24,12 +24,6 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         
-        <!-- C端模块 -->
-        <dependency>
-            <groupId>com.badminton</groupId>
-            <artifactId>badminton-client</artifactId>
-        </dependency>
-        
         <!-- 公共安全模块 -->
         <dependency>
             <groupId>com.badminton</groupId>
