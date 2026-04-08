@@ -1,0 +1,89 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: badminton-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.191.128:8848
+    loadbalancer:
+      configurations: default # 轮询策略 (默认即为轮询，显式配置便于管理)
+    gateway:
+      # 路由配置
+      routes:
+        # 用户服务路由
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/client/v1/user/**
+          filters:
+            - StripPrefix=0  # 不去掉前缀，直接转发
+        
+        # 约球服务路由
+        - id: game-service
+          uri: lb://game-service
+          predicates:
+            - Path=/client/v1/game/**
+          filters:
+            - StripPrefix=0
+        
+        # 场馆服务路由
+        - id: court-service
+          uri: lb://court-service
+          predicates:
+            - Path=/client/v1/court/**
+          filters:
+            - StripPrefix=0
+        
+        # 订单服务路由
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/client/v1/order/**
+          filters:
+            - StripPrefix=0
+        
+        # 通知服务路由
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/client/v1/notification/**
+          filters:
+            - StripPrefix=0
+        
+        # 文件上传路由
+        - id: file-upload
+          uri: lb://user-service
+          predicates:
+            - Path=/client/v1/file/**
+          filters:
+            - StripPrefix=0
+      
+      # 全局跨域配置
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+      
+      # 默认过滤器
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+# 日志配置
+logging:
+  level:
+    org.springframework.cloud.gateway: debug
+    reactor.netty.http.client: debug
+  pattern:
+    console: '%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n'

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.badminton.service.game.mapper.GameCommentMapper">
+    <!-- 锁定约球记录 - 使用行锁 -->
+    <select id="lockInviteById" resultType="java.lang.Long">
+        SELECT id FROM game_invites WHERE id = #{inviteId} FOR UPDATE
+    </select>
+    
+    <!-- 保存评论 -->
+    <insert id="insertComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_comments (
+            invite_id,
+            user_id,
+            parent_id,
+            reply_to_user_id,
+            content,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{inviteId},
+            #{userId},
+            #{parentId},
+            #{replyToUserId},
+            #{content},
+            NOW(),
+            NOW()
+        )
+    </insert>
+</mapper>
