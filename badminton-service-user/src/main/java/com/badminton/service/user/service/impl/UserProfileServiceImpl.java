@@ -1,7 +1,10 @@
 package com.badminton.service.user.service.impl;
 
+import com.badminton.common.core.dto.CourtCourtDTO;
+import com.badminton.common.core.dto.CourtDTO;
 import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.exception.BusinessException;
+import com.badminton.common.core.feign.CourtFeignClient;
 import com.badminton.common.core.util.CityCodeUtil;
 import com.badminton.common.core.util.RegionInfo;
 import com.badminton.common.security.jwt.JwtUtil;
@@ -13,12 +16,8 @@ import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
 import com.badminton.service.user.entity.User;
 import com.badminton.common.database.entity.CourtBooking;
-import com.badminton.common.database.entity.Court;
-import com.badminton.common.database.entity.CourtCourt;
 import com.badminton.service.user.mapper.UserMapper;
 import com.badminton.common.database.mapper.CourtBookingMapper;
-import com.badminton.common.database.mapper.CourtMapper;
-import com.badminton.common.database.mapper.CourtCourtMapper;
 import com.badminton.service.user.service.UserProfileService;
 import com.badminton.service.user.util.PasswordUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -59,10 +58,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     private CourtBookingMapper courtBookingMapper;
 
     @Autowired
-    private CourtMapper courtMapper;
-
-    @Autowired
-    private CourtCourtMapper courtCourtMapper;
+    private CourtFeignClient courtFeignClient;
 
     /**
      * 获取用户信息
@@ -204,16 +200,16 @@ public class UserProfileServiceImpl implements UserProfileService {
                     MyBookingVO vo = new MyBookingVO();
                     BeanUtils.copyProperties(booking, vo);
                     
-                    // 根据 courtCourtId 查询场地信息和球馆信息
-                    CourtCourt courtCourt = courtCourtMapper.selectById(booking.getCourtCourtId());
-                    if (courtCourt != null) {
+                    // 根据 courtCourtId 查询场地信息和球馆信息（通过 Feign）
+                    CourtCourtDTO courtCourtDTO = courtFeignClient.getCourtCourtById(booking.getCourtCourtId());
+                    if (courtCourtDTO != null) {
                         // 设置场地编号
-                        vo.setCourtNumber(courtCourt.getCourtNumber());
+                        vo.setCourtNumber(courtCourtDTO.getCourtNumber());
                         
-                        // 根据场地 ID 查询球馆信息
-                        Court court = courtMapper.selectById(courtCourt.getCourtId());
-                        if (court != null) {
-                            vo.setCourtName(court.getName());
+                        // 根据场地中的 courtId 查询球馆信息（通过 Feign）
+                        CourtDTO courtDTO = courtFeignClient.getCourtById(courtCourtDTO.getCourtId());
+                        if (courtDTO != null) {
+                            vo.setCourtName(courtDTO.getName());
                         }
                     }
                     

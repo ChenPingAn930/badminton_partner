@@ -36,12 +36,6 @@
             <artifactId>badminton-common-rabbitmq</artifactId>
         </dependency>
         
-        <!-- 场馆服务 -->
-        <dependency>
-            <groupId>com.badminton</groupId>
-            <artifactId>badminton-service-court</artifactId>
-        </dependency>
-        
         <!-- SpringBoot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -83,6 +77,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-security</artifactId>
         </dependency>
     </dependencies>
     

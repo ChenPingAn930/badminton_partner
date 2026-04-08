@@ -59,10 +59,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
-                        "/client/v1/auth/login",
-                        "/client/v1/auth/register",
-                        "/client/v1/auth/send-code",
-                        "/internal/**",  // 内部服务调用接口，不需要认证
+                        "/client/v1/user/login",      // 用户登录
+                        "/client/v1/user/register",   // 用户注册
+                        "/internal/**",               // 内部服务调用接口，不需要认证
                         "/doc.html",
                         "/swagger-resources/**",
                         "/v2/api-docs",

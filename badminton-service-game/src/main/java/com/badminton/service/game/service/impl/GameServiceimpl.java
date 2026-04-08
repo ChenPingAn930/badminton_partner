@@ -1,12 +1,12 @@
 package com.badminton.service.game.service.impl;
 
+import com.badminton.common.core.dto.CourtDTO;
 import com.badminton.common.core.dto.PushNotificationRequest;
 import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.exception.BusinessException;
+import com.badminton.common.core.feign.CourtFeignClient;
 import com.badminton.common.core.feign.GameNotificationFeignClient;
 import com.badminton.common.core.feign.UserFeignClient;
-import com.badminton.common.database.entity.Court;
-import com.badminton.common.database.mapper.CourtMapper;
 import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.game.domain.dto.PublishInviteDTO;
@@ -50,8 +50,8 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Autowired
     private CityCodeUtil cityCodeUtil;
 
-    @Autowired
-    private CourtMapper courtMapper;
+     @Autowired
+    private CourtFeignClient courtFeignClient;
 
     @Autowired
     private UserFeignClient userFeignClient;
@@ -133,7 +133,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                     
                     // 填充场地信息
                     if (item.getCourtId() != null && item.getCourtId() > 0) {
-                        Court court = courtMapper.selectById(item.getCourtId());
+                        CourtDTO court = courtFeignClient.getCourtById(item.getCourtId());
                         if (court != null) {
                             vo.setCourtName(court.getName());
                             vo.setCourtAddress(court.getAddress());
@@ -178,7 +178,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
 
         //4. 填充场地信息
         if (gameInvite.getCourtId() != null && gameInvite.getCourtId() > 0) {
-            Court court = courtMapper.selectById(gameInvite.getCourtId());
+            CourtDTO court = courtFeignClient.getCourtById(gameInvite.getCourtId());
             if (court != null) {
                 gameInviteVO.setCourtName(court.getName());
                 gameInviteVO.setCourtAddress(court.getAddress());
