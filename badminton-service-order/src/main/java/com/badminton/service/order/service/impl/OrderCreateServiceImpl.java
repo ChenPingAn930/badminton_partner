@@ -63,8 +63,9 @@ public class OrderCreateServiceImpl implements OrderCreateService {
             throw new RuntimeException("参数错误");
         }
         
-        // 2. 从 token 获取用户信息（使用工具类）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
         // 2.2 检查锁单表（检查场地是否已被锁定或预订）
         // 时间段重叠判断：已有订单的结束时间 > 新订单的开始时间 AND 已有订单的开始时间 < 新订单的结束时间

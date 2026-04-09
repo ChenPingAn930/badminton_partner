@@ -49,8 +49,9 @@ public class GameNotificationServiceImpl implements GameNotificationService {
     public PageResult<NotificationVO> list(String token, NotificationQueryDTO queryDTO) {
         log.info("开始查询消息列表，查询条件：{}", queryDTO);
         
-        // 1. 从 token 中获取用户信息
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("当前登录用户：userId={}, nickname={}", user.getId(), user.getNickname());
         
         // 2. 设置默认分页参数
@@ -173,8 +174,9 @@ public class GameNotificationServiceImpl implements GameNotificationService {
      */
     @Override
     public UnreadCountVO getUnreadCount(String token) {
-        // 1. 从 token 中获取用户信息
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("查询未读消息数量，userId={}", user.getId());
         
         // 2. 构建查询条件：查询当前用户的未读消息
@@ -199,8 +201,9 @@ public class GameNotificationServiceImpl implements GameNotificationService {
      */
     @Override
     public Integer markAsRead(String token, Long messageId) {
-        // 1. 从 token 中获取用户信息
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("标记消息为已读，userId={}, messageId={}", user.getId(), messageId);
         
         // 2. 校验消息是否存在且属于当前用户
@@ -240,8 +243,9 @@ public class GameNotificationServiceImpl implements GameNotificationService {
      */
     @Override
     public Integer markAllAsRead(String token) {
-        // 1. 从 token 中获取用户信息
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("标记所有消息为已读，userId={}", user.getId());
         
         // 2. 构建更新条件：更新当前用户的所有未读消息
@@ -263,8 +267,9 @@ public class GameNotificationServiceImpl implements GameNotificationService {
      */
     @Override
     public Integer deleteMessage(String token, Long messageId) {
-        // 1. 从 token 中获取用户信息
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("删除消息，userId={}, messageId={}", user.getId(), messageId);
         
         // 2. 校验消息是否存在且属于当前用户

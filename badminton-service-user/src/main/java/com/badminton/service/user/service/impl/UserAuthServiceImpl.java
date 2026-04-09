@@ -67,8 +67,13 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 5. 返回登录信息
         log.info("用户登录成功");
         LoginVO loginVO = new LoginVO();
-        // 登录成功，生成 token
-        String token = jwtUtil.generateToken(user.getUserKey());
+        // ✅ 生成包含公开用户信息的 Token（⚠️ 不包含手机号等敏感信息）
+        String token = jwtUtil.generateTokenWithUserInfo(
+            user.getUserKey(),
+            user.getNickname(),
+            user.getAvatarUrl(),
+            user.getBadmintonLevel()
+        );
         loginVO.setToken("Bearer " + token);
         BeanUtils.copyProperties(user, loginVO);
         
@@ -123,8 +128,13 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 4. 返回登录信息
         log.info("用户注册成功，userId: {}", user.getId());
         LoginVO loginVO = new LoginVO();
-        // 生成 token
-        String token = jwtUtil.generateToken(user.getUserKey());
+        // ✅ 生成包含公开用户信息的 Token（⚠️ 不包含手机号等敏感信息）
+        String token = jwtUtil.generateTokenWithUserInfo(
+            user.getUserKey(),
+            user.getNickname(),
+            user.getAvatarUrl(),
+            user.getBadmintonLevel()
+        );
         loginVO.setToken("Bearer " + token);
         BeanUtils.copyProperties(user, loginVO);
         

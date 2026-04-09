@@ -63,8 +63,9 @@ public class OrderQueryServiceImpl implements OrderQueryService {
     public PageResult<OrderItemVO> list(String token, OrderListQueryDTO queryDTO) {
         log.info("开始查询订单列表，查询条件：{}", queryDTO);
         
-        // 1. 从 token 获取用户信息（使用工具类简化代码）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
         // 2. 设置默认分页参数
         int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;
@@ -269,8 +270,9 @@ public class OrderQueryServiceImpl implements OrderQueryService {
     public OrderDetailVO detail(String orderNo, String token) {
         log.info("开始查询订单详情，订单号：{}", orderNo);
             
-        // 1. 从 token 获取用户信息（使用工具类简化代码）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
             
         // 2. 先尝试从订单表查询
         LambdaQueryWrapper<Order> orderWrapper = new LambdaQueryWrapper<>();

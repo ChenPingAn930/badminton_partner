@@ -57,8 +57,9 @@ public class OrderCancelServiceImpl implements OrderCancelService {
             throw new BusinessException("订单号不能为空");
         }
         
-        //2. 从 token 获取用户信息（使用工具类）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
         //3. 查询锁单记录
         LambdaQueryWrapper<CourtBookingLock> lockWrapper = new LambdaQueryWrapper<>();

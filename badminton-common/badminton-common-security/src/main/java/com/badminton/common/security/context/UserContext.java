@@ -11,6 +11,11 @@ import lombok.Data;
 public class UserContext {
     
     /**
+     * 用户唯一标识（userKey）
+     */
+    private String userKey;
+    
+    /**
      * 用户ID
      */
     private Long userId;
@@ -72,17 +77,17 @@ public class UserContext {
     /**
      * 获取当前用户ID
      */
-    public static Long getUserId() {
+    public static Long getCurrentUserId() {
         UserContext userContext = get();
-        return userContext != null ? userContext.getUserId() : null;
+        return userContext != null ? userContext.userId : null;
     }
     
     /**
      * 获取当前用户手机号
      */
-    public static String getPhone() {
+    public static String getCurrentPhone() {
         UserContext userContext = get();
-        return userContext != null ? userContext.getPhone() : null;
+        return userContext != null ? userContext.phone : null;
     }
     
     /**
@@ -93,6 +98,10 @@ public class UserContext {
     }
     
     // 手动添加setter方法以解决Lombok兼容性问题
+    public void setUserKey(String userKey) {
+        this.userKey = userKey;
+    }
+    
     public void setUserId(Long userId) {
         this.userId = userId;
     }
@@ -124,10 +133,4 @@ public class UserContext {
     public void setSchool(String school) {
         this.school = school;
     }
-    
-    @Override
-    public String toString() {
-        return JSON.toJSONString(this);
-    }
-    
 }

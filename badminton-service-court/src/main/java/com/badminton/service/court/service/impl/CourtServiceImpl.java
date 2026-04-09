@@ -55,7 +55,10 @@ public class CourtServiceImpl implements CourtService {
      */
     public PageResult<CourtVO> list(CourtQueryDTO courtQueryDTO) {
         log.info("开始查询球馆列表，查询条件：{}", courtQueryDTO);
-        
+        //判空
+        if (courtQueryDTO == null) {
+            throw new RuntimeException("参数错误");
+        }
         // 1. 设置默认分页参数
         int pageNum = courtQueryDTO.getPageNum() != null ? courtQueryDTO.getPageNum() : 1;
         int pageSize = courtQueryDTO.getPageSize() != null ? courtQueryDTO.getPageSize() : 10;
@@ -141,8 +144,9 @@ public class CourtServiceImpl implements CourtService {
         log.info("开始获取场地列表，球馆 ID: {}, 日期：{}", courtId, date);
         if (courtId == null || date == null)
             throw new RuntimeException("参数错误");
-        //使用工具类获取用户信息（简化代码）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         //1. 查询场地列表
         LambdaQueryWrapper<CourtCourt> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(CourtCourt::getCourtId, courtId);

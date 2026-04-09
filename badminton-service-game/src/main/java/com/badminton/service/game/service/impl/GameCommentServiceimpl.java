@@ -109,9 +109,9 @@ public class GameCommentServiceimpl implements GameCommentService {
         if (publishCommentDTO.getInviteId() == null || publishCommentDTO.getContent() == null) {
             throw new RuntimeException("参数错误");
         }
-        //1.1 如果没有父级评论，则设置父级评论 ID 为 0
-        //2. 获取用户唯一标识（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
         //3. 构建评论对象
         GameComment comment = new GameComment();

@@ -44,8 +44,9 @@ public class UserGameQueryServiceImpl implements UserGameQueryService {
     public PageResult<GameInviteVO> findMyPublishedGames(String token, MyPublishedGamesQueryDTO queryDTO) {
         log.info("开始查询我发布的约球列表，查询条件：{}", queryDTO);
         
-        // 1. 从 token 中获取用户信息（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
         // 2. 设置默认分页参数
         int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;
@@ -108,8 +109,9 @@ public class UserGameQueryServiceImpl implements UserGameQueryService {
     public PageResult<GameInviteVO> findMyJoinedGames(String token, MyJoinedGamesQueryDTO queryDTO) {
         log.info("开始查询我加入的约球列表，查询条件：{}", queryDTO);
             
-        // 1. 从 token 中获取用户信息（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
             
         // 2. 设置默认分页参数
         int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;

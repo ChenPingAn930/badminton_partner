@@ -213,8 +213,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         if (StringUtils.isBlank(publishInviteDTO.getEndTime())) {
             throw new BusinessException("结束时间不能为空");
         }
-        //2.获取发布者信息（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取发布者信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("发布者昵称：{}", user.getNickname());
         //3. 构建实体
         GameInvite gameInvite = new GameInvite();
@@ -278,8 +279,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional//事务
     public Integer join(String token, Long inviteId) {
         log.info("加入约球");
-        //1.获取用户信息（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("用户昵称：{}", user.getNickname());
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
@@ -370,8 +372,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional  // 添加这个注解
     public Integer cancel(String token, Long inviteId) {
         log.info("取消约球");
-        //1.获取发布者信息（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取发布者信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {
@@ -453,8 +456,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional
     public Integer quit(String token, Long inviteId) {
         log.info("退出约球");
-        //1.获取用户信息（使用工具类简化）
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        //✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         //2.获取约球信息
         GameInvite gameInvite = gameMapper.selectById(inviteId);
         if (gameInvite == null) {

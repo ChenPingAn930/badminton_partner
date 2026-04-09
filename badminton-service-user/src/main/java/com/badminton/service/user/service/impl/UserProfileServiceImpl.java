@@ -67,9 +67,10 @@ public class UserProfileServiceImpl implements UserProfileService {
     public UserProfileVO getProfile(String token) {
         log.info("获取用户信息");
         
-        // 使用工具类获取用户（简化代码）
-        UserDTO user = userQueryUtil.getUserByToken(token);
-        log.info("工具类获取用户信息：{}", user);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
+        
         // 封装成 VO
         UserProfileVO userProfileVO = new UserProfileVO();
         BeanUtils.copyProperties(user, userProfileVO);
@@ -90,8 +91,9 @@ public class UserProfileServiceImpl implements UserProfileService {
     public Integer updateProfile(String token, UserUpdateDTO userUpdateDTO) {
         log.info("更新用户信息");
         
-        // 使用工具类获取用户（简化代码）
-        UserDTO oldUser = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO oldUser = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", oldUser.getUserKey(), oldUser.getId());
         
         User user = new User();
         BeanUtils.copyProperties(oldUser, user);
@@ -163,8 +165,9 @@ public class UserProfileServiceImpl implements UserProfileService {
     public PageResult<MyBookingVO> getMyBookingList(String token, MyBookingQueryDTO queryDTO) {
         log.info("开始查询我的预约列表，查询条件：{}", queryDTO);
         
-        // 1. 从 token 中获取用户信息
-        UserDTO user = userQueryUtil.getUserByToken(token);
+        // ✅ 从 UserContext 获取用户信息
+        UserDTO user = userQueryUtil.getCurrentUser();
+        log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
         // 2. 设置默认分页参数
         int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;

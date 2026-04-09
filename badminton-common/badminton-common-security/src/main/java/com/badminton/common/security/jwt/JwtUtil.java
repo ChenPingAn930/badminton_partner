@@ -35,6 +35,21 @@ public class JwtUtil {
     private static final String CLAIM_KEY_USER_KEY = "userKey";
     
     /**
+     * 昵称（公开信息，可放入 JWT）
+     */
+    private static final String CLAIM_KEY_NICKNAME = "nickname";
+    
+    /**
+     * 头像URL（公开信息，可放入 JWT）
+     */
+    private static final String CLAIM_KEY_AVATAR = "avatarUrl";
+    
+    /**
+     * 羽毛球等级（公开信息，可放入 JWT）
+     */
+    private static final String CLAIM_KEY_LEVEL = "badmintonLevel";
+    
+    /**
      * Token前缀
      */
     private static final String TOKEN_PREFIX = "Bearer ";
@@ -64,11 +79,40 @@ public class JwtUtil {
     private Long expiration;
     
     /**
-     * 生成token
+     * 生成token（仅包含 userKey）
+     * @deprecated 建议使用 generateTokenWithUserInfo 以支持网关透传完整用户信息
      */
+    @Deprecated
     public String generateToken(String userKey) {
         Map<String, Object> claims = new HashMap<>();
         claims.put(CLAIM_KEY_USER_KEY, userKey);
+        return generateToken(claims);
+    }
+    
+    /**
+     * 生成token（包含完整用户信息，推荐）
+     * 
+     * ⚠️ 安全提示：JWT 是 Base64 编码而非加密，不要放入敏感信息（如手机号、密码等）
+     * 
+     * @param userKey 用户唯一标识（UUID，无意义）
+     * @param nickname 昵称（公开信息）
+     * @param avatarUrl 头像URL（公开信息）
+     * @param badmintonLevel 羽毛球等级（公开信息）
+     * @return JWT Token
+     */
+    public String generateTokenWithUserInfo(String userKey, String nickname, 
+                                            String avatarUrl, Integer badmintonLevel) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(CLAIM_KEY_USER_KEY, userKey);
+        if (nickname != null) {
+            claims.put(CLAIM_KEY_NICKNAME, nickname);
+        }
+        if (avatarUrl != null) {
+            claims.put(CLAIM_KEY_AVATAR, avatarUrl);
+        }
+        if (badmintonLevel != null) {
+            claims.put(CLAIM_KEY_LEVEL, badmintonLevel);
+        }
         return generateToken(claims);
     }
     
@@ -122,6 +166,45 @@ public class JwtUtil {
             return claims.get(CLAIM_KEY_USER_KEY, String.class);
         } catch (Exception e) {
             log.error("从 token 中获取用户标识失败，token:{}", token, e); // 优化 3：打印 token（脱敏可选），方便排查问题
+            return null;
+        }
+    }
+    
+    /**
+     * 从 token 中获取昵称（公开信息）
+     */
+    public String getNicknameFromToken(String token) {
+        try {
+            Claims claims = getClaimsFromToken(token);
+            return claims.get(CLAIM_KEY_NICKNAME, String.class);
+        } catch (Exception e) {
+            log.debug("从 token 中获取昵称失败: {}", e.getMessage());
+            return null;
+        }
+    }
+    
+    /**
+     * 从 token 中获取头像 URL（公开信息）
+     */
+    public String getAvatarUrlFromToken(String token) {
+        try {
+            Claims claims = getClaimsFromToken(token);
+            return claims.get(CLAIM_KEY_AVATAR, String.class);
+        } catch (Exception e) {
+            log.debug("从 token 中获取头像 URL 失败: {}", e.getMessage());
+            return null;
+        }
+    }
+    
+    /**
+     * 从 token 中获取羽毛球等级（公开信息）
+     */
+    public Integer getBadmintonLevelFromToken(String token) {
+        try {
+            Claims claims = getClaimsFromToken(token);
+            return claims.get(CLAIM_KEY_LEVEL, Integer.class);
+        } catch (Exception e) {
+            log.debug("从 token 中获取羽毛球等级失败: {}", e.getMessage());
             return null;
         }
     }

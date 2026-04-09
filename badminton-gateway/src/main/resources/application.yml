@@ -25,7 +25,7 @@ spring:
         - id: game-service
           uri: lb://game-service
           predicates:
-            - Path=/client/v1/game/**
+            - Path=/client/v1/game/**,/client/v1/my/game/**
           filters:
             - StripPrefix=0
         
@@ -79,6 +79,11 @@ spring:
       # 默认过滤器
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+# JWT 配置（必须与微服务保持一致）
+jwt:
+  # ⚠️ 注意：此密钥必须与 microservices 的 application-jwt.yml 中的 secret 完全一致
+  secret: badminton-platform-secret-key-2026-for-jwt-token-generation-and-validation
 
 # 日志配置
 logging:
