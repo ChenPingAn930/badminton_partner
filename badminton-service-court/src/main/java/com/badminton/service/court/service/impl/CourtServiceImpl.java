@@ -46,9 +46,6 @@ public class CourtServiceImpl implements CourtService {
     private CourtBookingMapper courtBookingMapper;
 
     @Autowired
-    private JwtUtil jwtUtil;
-
-    @Autowired
     private UserQueryUtil userQueryUtil;
     /**
      * 列表查询

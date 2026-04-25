@@ -23,6 +23,7 @@ import com.badminton.service.game.entity.GameInvite;
 import com.badminton.service.game.mapper.GameMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -64,6 +65,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
 
     @Autowired
     private UserQueryUtil userQueryUtil;
+
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
 
     /**
@@ -352,17 +356,25 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             throw new BusinessException("约球已满");
         }
         
-        //9. 通知发起者，用户加入了约球
-        PushNotificationRequest request = new PushNotificationRequest(
-            gameInvite.getPublisherId(), 
-            2, 
-            "约球", 
-            "用户" + user.getNickname() + "已加入约球", 
-            inviteId, 
-            "game"
-        );
-        gameNotificationFeignClient.pushNotification(request);
-        log.info("已通知发起者，用户已加入约球");
+        //9. 通知发起者，用户加入了约球（异步 MQ）
+        try {
+            PushNotificationRequest request = new PushNotificationRequest(
+                gameInvite.getPublisherId(), 
+                2, 
+                "约球", 
+                "用户" + user.getNickname() + "已加入约球", 
+                inviteId, 
+                "game"
+            );
+            rabbitTemplate.convertAndSend(
+                "notification.exchange",
+                "notification.game.join",
+                request
+            );
+            log.info("已发送约球加入通知到MQ，inviteId={}, publisherId={}", inviteId, gameInvite.getPublisherId());
+        } catch (Exception e) {
+            log.error("发送约球加入通知到MQ失败，但不影响加入流程", e);
+        }
         return affectedRows;
     }
 
@@ -424,7 +436,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         } else {
             log.info("约球{}没有参与者，无需清理参与记录", inviteId);
         }
-        //6.通知相关加入成员
+        //6.通知相关加入成员（异步 MQ）
         log.info("开始通知{}位参与者", gameParticipants.size());
         for (GameParticipant gameParticipant : gameParticipants) {
             try {
@@ -438,12 +450,16 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                     inviteId,
                     "GameInvite_cancel"
                 );
-                gameNotificationFeignClient.pushNotification(request);
-                log.info("通知参与者 userId={} 成功", participantUserId);
+                rabbitTemplate.convertAndSend(
+                    "notification.exchange",
+                    "notification.game.cancel",
+                    request
+                );
+                log.info("已发送通知到MQ，participantUserId={}", participantUserId);
             } catch (Exception e) {
                 // 记录错误但不中断整个流程，继续通知其他用户
-                log.error("通知参与者 userId={} 失败，原因：{}",
-                        gameParticipant.getUserId(), e.getMessage(), e);
+                log.error("发送通知到MQ失败，participantUserId={}", 
+                        gameParticipant.getUserId(), e);
             }
         }
         //6.返回结果
@@ -471,7 +487,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
             throw new BusinessException("退出失败，您未参加该约球或已退出");
         }
         
-        //4.通知发起者，用户退出了约球
+        //4.通知发起者，用户退出了约球（异步 MQ）
         try {
             PushNotificationRequest request = new PushNotificationRequest(
                 gameInvite.getPublisherId(),
@@ -481,11 +497,14 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
                 inviteId,
                 "GameInvite_quit"
             );
-            gameNotificationFeignClient.pushNotification(request);
-            log.info("已通知发起者：用户{}退出约球", user.getNickname());
+            rabbitTemplate.convertAndSend(
+                "notification.exchange",
+                "notification.game.quit",
+                request
+            );
+            log.info("已发送退出通知到MQ，inviteId={}, publisherId={}", inviteId, gameInvite.getPublisherId());
         } catch (Exception e) {
-            log.error("通知发起者失败：{}", e.getMessage(), e);
-            // 通知失败不影响主流程，继续执行
+            log.error("发送退出通知到MQ失败，但不影响退出流程", e);
         }
         //5.返回结果
         return affectedRows;

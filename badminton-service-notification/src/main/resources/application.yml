@@ -21,3 +21,13 @@ spring:
     port: 6379
     password:
     database: 0
+  rabbitmq:
+    host: 192.168.191.128  # RabbitMQ 服务器地址（虚拟机）
+    port: 5672             # RabbitMQ 端口
+    username: hmall        # 用户名
+    password: "123"        # 密码
+    virtual-host: /dev     # 虚拟主机
+    # 消费者配置（使用自动 ACK）
+    listener:
+      simple:
+        acknowledge-mode: auto  # 自动确认（默认值）

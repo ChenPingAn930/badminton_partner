@@ -17,7 +17,9 @@ import com.badminton.common.core.feign.UserFeignClient;
 import com.badminton.common.core.feign.GameNotificationFeignClient;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class GameCommentServiceimpl implements GameCommentService {
     @Autowired
     private GameCommentMapper gameCommentMapper;
@@ -36,8 +39,8 @@ public class GameCommentServiceimpl implements GameCommentService {
     private UserQueryUtil userQueryUtil;
     @Autowired
     private GameMapper gameMapper;
-    @Autowired
-    private GameNotificationFeignClient gameNotificationFeignClient;
+    // RabbitMQ
+    private final RabbitTemplate rabbitTemplate;
     /**
      * 获取评论列表
      *
@@ -174,19 +177,29 @@ public class GameCommentServiceimpl implements GameCommentService {
             }
         }
                 
-        // 执行推送
+        // 执行推送（异步MQ）
         if (targetUserId != null) {
-            PushNotificationRequest request = new PushNotificationRequest(
-                targetUserId, 
-                3,  // 互动通知
-                title, 
-                publishCommentDTO.getContent(), 
-                comment.getId(), 
-                "COMMENT"
-            );
-            gameNotificationFeignClient.pushNotification(request);
+            try {
+                PushNotificationRequest request = new PushNotificationRequest(
+                    targetUserId, 
+                    3,  // 互动通知
+                    title, 
+                    publishCommentDTO.getContent(), 
+                    comment.getId(), 
+                    "COMMENT"
+                );
+                // 发送消息到 RabbitMQ（异步，不阻塞主流程）
+                rabbitTemplate.convertAndSend(
+                        "notification.exchange",// 交换机名称
+                        "notification.comment",     // 路由键
+                        request                     // 消息内容
+                );
+                log.info("评论通知消息已发送到MQ，targetUserId={}, commentId={}", targetUserId, comment.getId());
+            } catch (Exception e) {
+                // MQ 发送失败只记录日志，不影响评论保存成功
+                log.error("发送评论通知消息到MQ失败，但不影响评论保存，targetUserId={}", targetUserId, e);
+            }
         }
-                
         log.info("评论保存成功，评论 ID：{}", comment.getId());
         //7. 返回是否保存成功（返回评论 ID）
         return comment.getId().intValue();
