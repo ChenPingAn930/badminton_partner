@@ -1,13 +1,14 @@
 package com.badminton.service.court.service.impl;
 
+import com.badminton.common.core.dto.CourtBookingDTO;
 import com.badminton.common.core.dto.UserDTO;
+import com.badminton.common.core.feign.OrderFeignClient;
+import com.badminton.common.core.result.Result;
 import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.badminton.service.court.domain.vo.*;
 import com.badminton.common.database.entity.CourtCourt;
 import com.badminton.common.database.mapper.CourtCourtMapper;
-import com.badminton.common.database.entity.CourtBooking;
-import com.badminton.common.database.mapper.CourtBookingMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.badminton.common.core.result.PageResult;
@@ -41,12 +42,12 @@ public class CourtServiceImpl implements CourtService {
     
     @Autowired
     private CourtCourtMapper courtCourtMapper;
-    
-    @Autowired
-    private CourtBookingMapper courtBookingMapper;
 
     @Autowired
     private UserQueryUtil userQueryUtil;
+    
+    @Autowired
+    private OrderFeignClient orderFeignClient;
     /**
      * 列表查询
      */
@@ -219,17 +220,25 @@ public class CourtServiceImpl implements CourtService {
             courtDetailVOList.add(courtDetailVO);
 
             // 4. 把已预约场地写入该场地的时间表，替换对应的时间块对象 我的订单 → 绿色 - 别人的订单 → 红色
-            //3. 查询 court_bookings 场地预约表（status = 1）
-            LambdaQueryWrapper<CourtBooking> court_bookings = new LambdaQueryWrapper<>();
-            //3.1 通过场地 ID 条件查询场地预约表状态为 1 的（使用 courtCourtId 字段）
-            court_bookings.eq(CourtBooking::getCourtCourtId, courtCourt.getId());
-            court_bookings.eq(CourtBooking::getStatus, 1);
-            court_bookings.eq(CourtBooking::getBookingDate, date);
-            //3.2 获取court_bookings 场地预约表中的所有预约数据
-            List<CourtBooking> courtBookings = courtBookingMapper.selectList(court_bookings);
-            log.info(" court_bookings 场地预约表中的所有预约数据：{}", courtBookings);
-            //3.3 这里拿到了预约数据，应该根据时间块的开始时间和结束时间，将时间块对象替换成对应的状态
-            for (CourtBooking courtBooking : courtBookings) {
+            // 3. 通过 Feign 调用 Order 服务查询场地预约表（status = 1）
+            log.info("开始通过 Feign 查询场地预约，场地 ID: {}, 日期: {}", courtCourt.getId(), date);
+            
+            Result<List<CourtBookingDTO>> result = orderFeignClient.getBookingsByCourtCourt(
+                courtCourt.getId(),
+                date,
+                1  // status = 1 表示已预订
+            );
+            
+            if (result == null || result.getData() == null) {
+                log.warn("远程调用 Order 服务失败或返回空数据");
+                continue;
+            }
+            
+            List<CourtBookingDTO> courtBookings = result.getData();
+            log.info("通过 Feign 查询到 {} 条预约记录", courtBookings.size());
+            
+            // 3.3 这里拿到了预约数据，应该根据时间块的开始时间和结束时间，将时间块对象替换成对应的状态
+            for (CourtBookingDTO courtBooking : courtBookings) {
                 // 统一时间格式：去掉秒部分，只保留 HH:mm
                 String bookingStartTime = courtBooking.getStartTime().substring(0, 5);
                 String bookingEndTime = courtBooking.getEndTime().substring(0, 5);

@@ -1,7 +1,7 @@
 package com.badminton.service.order.task;
 
-import com.badminton.common.database.entity.CourtBookingLock;
-import com.badminton.common.database.mapper.CourtBookingLockMapper;
+import com.badminton.service.order.entity.CourtBookingLock;
+import com.badminton.service.order.mapper.CourtBookingLockMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;

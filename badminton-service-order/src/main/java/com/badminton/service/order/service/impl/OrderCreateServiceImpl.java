@@ -4,14 +4,14 @@ import com.badminton.common.core.constant.HttpStatus;
 import com.badminton.common.core.exception.BusinessException;
 import com.badminton.common.core.util.SnowflakeIdGenerator;
 import com.badminton.common.database.entity.CourtBooking;
-import com.badminton.common.database.entity.CourtBookingLock;
+import com.badminton.service.order.entity.CourtBookingLock;
 import com.badminton.common.security.util.UserQueryUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.badminton.common.core.dto.UserDTO;
-import com.badminton.common.database.mapper.CourtBookingLockMapper;
+import com.badminton.service.order.mapper.CourtBookingLockMapper;
 import com.badminton.common.database.mapper.CourtBookingMapper;
-import com.badminton.common.database.entity.Court;
-import com.badminton.common.database.mapper.CourtMapper;
+import com.badminton.common.core.feign.CourtFeignClient;
+import com.badminton.common.core.dto.CourtDTO;
 import com.badminton.service.order.domain.dto.CreateOrderDTO;
 import com.badminton.service.order.domain.vo.CreateOrderResponseVO;
 import com.badminton.service.order.service.OrderCreateService;
@@ -43,8 +43,9 @@ public class OrderCreateServiceImpl implements OrderCreateService {
 
     @Autowired
     private UserQueryUtil userQueryUtil;
+    
     @Autowired
-    private CourtMapper courtMapper;
+    private CourtFeignClient courtFeignClient;
     
     /**
      * 创建订单
@@ -114,13 +115,13 @@ public class OrderCreateServiceImpl implements OrderCreateService {
         }
         log.info("预约表检查通过，无冲突记录");
         
-        // 2.4 根据球馆 ID 查询球馆价格
-        Court court = courtMapper.selectById(createOrderDTO.getCourtId());
-        if (court == null) {
+        // 2.4 根据球馆 ID 查询球馆价格（通过 Feign 调用）
+        CourtDTO courtDTO = courtFeignClient.getCourtById(createOrderDTO.getCourtId());
+        if (courtDTO == null) {
             log.error("球馆不存在，球馆 ID: {}", createOrderDTO.getCourtId());
             throw new RuntimeException("球馆不存在");
         }
-        BigDecimal pricePerHour = court.getPricePerHour();
+        BigDecimal pricePerHour = courtDTO.getPricePerHour();
         if (pricePerHour == null) {
             log.error("球馆价格为空，球馆 ID: {}", createOrderDTO.getCourtId());
             throw new RuntimeException("球馆价格配置错误");

@@ -61,6 +61,12 @@ spring:
           filters:
             - StripPrefix=0
       
+        # WebSocket 路由（必须放在最后，避免与其他路由冲突）
+        - id: websocket-route
+          uri: lb:ws://user-service
+          predicates:
+            - Path=/websocket
+      
       # 全局跨域配置
       globalcors:
         cors-configurations:

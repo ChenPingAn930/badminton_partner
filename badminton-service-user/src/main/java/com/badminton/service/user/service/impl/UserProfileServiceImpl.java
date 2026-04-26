@@ -3,8 +3,12 @@ package com.badminton.service.user.service.impl;
 import com.badminton.common.core.dto.CourtCourtDTO;
 import com.badminton.common.core.dto.CourtDTO;
 import com.badminton.common.core.dto.UserDTO;
+import com.badminton.common.core.dto.MyBookingDTO;
 import com.badminton.common.core.exception.BusinessException;
 import com.badminton.common.core.feign.CourtFeignClient;
+import com.badminton.common.core.feign.OrderFeignClient;
+import com.badminton.common.core.result.PageResult;
+import com.badminton.common.core.result.Result;
 import com.badminton.common.core.util.CityCodeUtil;
 import com.badminton.common.core.util.RegionInfo;
 import com.badminton.common.security.jwt.JwtUtil;
@@ -15,14 +19,10 @@ import com.badminton.service.user.domain.dto.MyBookingQueryDTO;
 import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
 import com.badminton.service.user.entity.User;
-import com.badminton.common.database.entity.CourtBooking;
 import com.badminton.service.user.mapper.UserMapper;
-import com.badminton.common.database.mapper.CourtBookingMapper;
 import com.badminton.service.user.service.UserProfileService;
 import com.badminton.service.user.util.PasswordUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.badminton.common.core.result.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,10 +55,10 @@ public class UserProfileServiceImpl implements UserProfileService {
     private CityCodeUtil cityCodeUtil;
 
     @Autowired
-    private CourtBookingMapper courtBookingMapper;
+    private CourtFeignClient courtFeignClient;
 
     @Autowired
-    private CourtFeignClient courtFeignClient;
+    private OrderFeignClient orderFeignClient;
 
     /**
      * 获取用户信息
@@ -173,59 +173,38 @@ public class UserProfileServiceImpl implements UserProfileService {
         int pageNum = queryDTO.getPageNum() != null ? queryDTO.getPageNum() : 1;
         int pageSize = queryDTO.getPageSize() != null ? queryDTO.getPageSize() : 10;
         
-        // 3. 创建分页对象
-        Page<CourtBooking> page = new Page<>(pageNum, pageSize);
+        // 3. 通过 Feign 远程调用 Order 服务查询预约列表
+        Result<PageResult<MyBookingDTO>> result = 
+            orderFeignClient.getMyBookings(
+                user.getId(),
+                pageNum,
+                pageSize,
+                queryDTO.getStatus()
+            );
         
-        // 4. 构建动态查询条件
-        LambdaQueryWrapper<CourtBooking> wrapper = new LambdaQueryWrapper<>();
-        
-        // 4.1 用户 ID 条件：只查询当前用户的预约
-        wrapper.eq(CourtBooking::getUserId, user.getId());
-        log.info("添加用户 ID 条件：userId = {}", user.getId());
-        
-        // 4.2 状态条件：如果指定了状态，则按状态筛选
-        if (queryDTO.getStatus() != null) {
-            wrapper.eq(CourtBooking::getStatus, queryDTO.getStatus());
-            log.info("添加状态条件：status = {}", queryDTO.getStatus());
+        if (result == null || result.getData() == null) {
+            log.warn("远程调用 Order 服务失败或返回空数据");
+            return PageResult.build(List.of(), 0L, pageNum, pageSize);
         }
         
-        // 5. 设置排序：按创建时间倒序，最新的在前面
-        wrapper.orderByDesc(CourtBooking::getCreatedAt);
+        com.badminton.common.core.result.PageResult<MyBookingDTO> remotePageResult = result.getData();
+        log.info("远程调用完成，总记录数：{}", remotePageResult.getTotal());
         
-        // 6. 执行分页查询
-        Page<CourtBooking> resultPage = courtBookingMapper.selectPage(page, wrapper);
-        log.info("我的预约列表查询完成，总记录数：{}, 当前页：{}, 每页大小：{}", 
-                resultPage.getTotal(), resultPage.getCurrent(), resultPage.getSize());
-        
-        // 7. 转换为 VO 列表，并填充球馆和场地信息
-        List<MyBookingVO> voList = resultPage.getRecords().stream()
-                .map(booking -> {
+        // 4. 将 DTO 转换为 VO
+        List<MyBookingVO> voList = remotePageResult.getRecords().stream()
+                .map(dto -> {
                     MyBookingVO vo = new MyBookingVO();
-                    BeanUtils.copyProperties(booking, vo);
-                    
-                    // 根据 courtCourtId 查询场地信息和球馆信息（通过 Feign）
-                    CourtCourtDTO courtCourtDTO = courtFeignClient.getCourtCourtById(booking.getCourtCourtId());
-                    if (courtCourtDTO != null) {
-                        // 设置场地编号
-                        vo.setCourtNumber(courtCourtDTO.getCourtNumber());
-                        
-                        // 根据场地中的 courtId 查询球馆信息（通过 Feign）
-                        CourtDTO courtDTO = courtFeignClient.getCourtById(courtCourtDTO.getCourtId());
-                        if (courtDTO != null) {
-                            vo.setCourtName(courtDTO.getName());
-                        }
-                    }
-                    
+                    BeanUtils.copyProperties(dto, vo);
                     return vo;
                 })
                 .collect(Collectors.toList());
         
-        // 8. 构建分页结果返回
+        // 5. 构建分页结果返回
         return PageResult.build(
                 voList,
-                resultPage.getTotal(),
-                (int) resultPage.getCurrent(),
-                (int) resultPage.getSize()
+                remotePageResult.getTotal(),
+                (int) remotePageResult.getPageNum(),
+                (int) remotePageResult.getPageSize()
         );
     }
 }

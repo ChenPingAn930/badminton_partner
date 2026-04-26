@@ -12,7 +12,7 @@ spring:
         server-addr: 192.168.191.128:8848
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/badminton_app?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+    url: jdbc:mysql://localhost:3306/badminton_user?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
     username: root
     password: 123456
     type: com.alibaba.druid.pool.DruidDataSource
@@ -21,3 +21,10 @@ spring:
     port: 6379
     password:
     database: 0
+
+# MinIO 文件存储配置
+minio:
+  endpoint: http://localhost:9000
+  access-key: learnminio
+  secret-key: LearnMinIO123!
+  bucket-name: badminton-files

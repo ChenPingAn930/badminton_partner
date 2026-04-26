@@ -2,14 +2,13 @@ package com.badminton.service.order.service.impl;
 
 import com.badminton.common.core.result.PageResult;
 import com.badminton.common.core.dto.UserDTO;
-import com.badminton.common.database.entity.CourtBookingLock;
+import com.badminton.service.order.entity.CourtBookingLock;
 import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.common.security.util.UserQueryUtil;
-import com.badminton.common.database.entity.Court;
-import com.badminton.common.database.entity.CourtCourt;
-import com.badminton.common.database.mapper.CourtCourtMapper;
-import com.badminton.common.database.mapper.CourtMapper;
-import com.badminton.common.database.mapper.CourtBookingLockMapper;
+import com.badminton.common.core.feign.CourtFeignClient;
+import com.badminton.common.core.dto.CourtDTO;
+import com.badminton.common.core.dto.CourtCourtDTO;
+import com.badminton.service.order.mapper.CourtBookingLockMapper;
 import com.badminton.service.order.domain.dto.OrderListQueryDTO;
 import com.badminton.service.order.domain.vo.OrderDetailVO;
 import com.badminton.service.order.domain.vo.OrderItemVO;
@@ -41,16 +40,13 @@ public class OrderQueryServiceImpl implements OrderQueryService {
     private JwtUtil jwtUtil;
     
     @Autowired
-    private CourtMapper courtMapper;
-    
-    @Autowired
-    private CourtCourtMapper courtCourtMapper;
-    
-    @Autowired
     private CourtBookingLockMapper courtBookingLockMapper;
     
     @Autowired
     private UserQueryUtil userQueryUtil;
+    
+    @Autowired
+    private CourtFeignClient courtFeignClient;
     
     /**
      * 获取订单列表（分页）
@@ -229,13 +225,15 @@ public class OrderQueryServiceImpl implements OrderQueryService {
             return;
         }
         
-        CourtCourt courtCourt = courtCourtMapper.selectById(courtCourtId);
-        if (courtCourt != null) {
-            vo.setCourtNumber(courtCourt.getCourtNumber());
+        // 通过 Feign 调用查询场地信息
+        CourtCourtDTO courtCourtDTO = courtFeignClient.getCourtCourtById(courtCourtId);
+        if (courtCourtDTO != null) {
+            vo.setCourtNumber(courtCourtDTO.getCourtNumber());
             
-            Court court = courtMapper.selectById(courtCourt.getCourtId());
-            if (court != null) {
-                vo.setCourtName(court.getName());
+            // 通过 Feign 调用查询球馆信息
+            CourtDTO courtDTO = courtFeignClient.getCourtById(courtCourtDTO.getCourtId());
+            if (courtDTO != null) {
+                vo.setCourtName(courtDTO.getName());
             }
         }
     }
@@ -248,13 +246,15 @@ public class OrderQueryServiceImpl implements OrderQueryService {
             return;
         }
         
-        CourtCourt courtCourt = courtCourtMapper.selectById(courtCourtId);
-        if (courtCourt != null) {
-            vo.setCourtNumber(courtCourt.getCourtNumber());
+        // 通过 Feign 调用查询场地信息
+        CourtCourtDTO courtCourtDTO = courtFeignClient.getCourtCourtById(courtCourtId);
+        if (courtCourtDTO != null) {
+            vo.setCourtNumber(courtCourtDTO.getCourtNumber());
             
-            Court court = courtMapper.selectById(courtCourt.getCourtId());
-            if (court != null) {
-                vo.setCourtName(court.getName());
+            // 通过 Feign 调用查询球馆信息
+            CourtDTO courtDTO = courtFeignClient.getCourtById(courtCourtDTO.getCourtId());
+            if (courtDTO != null) {
+                vo.setCourtName(courtDTO.getName());
             }
         }
     }

@@ -36,6 +36,12 @@
             <artifactId>badminton-common-security</artifactId>
         </dependency>
         
+        <!-- MinIO 文件存储 -->
+        <dependency>
+            <groupId>com.badminton</groupId>
+            <artifactId>badminton-common-minio</artifactId>
+        </dependency>
+        
         <!-- SpringBoot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

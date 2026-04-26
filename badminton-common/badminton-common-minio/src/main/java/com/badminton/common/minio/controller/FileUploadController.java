@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/file")
+@RequestMapping("/client/v1/file")
 public class FileUploadController {
     
     @Autowired
