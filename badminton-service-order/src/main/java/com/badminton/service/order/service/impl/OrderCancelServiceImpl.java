@@ -38,7 +38,6 @@ public class OrderCancelServiceImpl implements OrderCancelService {
     
     @Autowired
     private OrderMapper orderMapper;
-    
     /**
      * 取消订单
      *
@@ -50,17 +49,14 @@ public class OrderCancelServiceImpl implements OrderCancelService {
     @Transactional(rollbackFor = Exception.class)
     public CancelOrderResponseVO cancel(String orderNo, String token) {
         log.info("开始取消订单，订单号：{}", orderNo);
-        
         //1. 校验参数是否为空
         if (StringUtils.isEmpty(orderNo)) {
             log.error("参数错误，订单号：{}", orderNo);
             throw new BusinessException("订单号不能为空");
         }
-        
         //✅ 从 UserContext 获取用户信息
         UserDTO user = userQueryUtil.getCurrentUser();
         log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
-        
         //3. 查询锁单记录
         LambdaQueryWrapper<CourtBookingLock> lockWrapper = new LambdaQueryWrapper<>();
         lockWrapper.eq(CourtBookingLock::getOrderNo, orderNo);
@@ -70,13 +66,11 @@ public class OrderCancelServiceImpl implements OrderCancelService {
             log.error("订单不存在，订单号：{}", orderNo);
             throw new BusinessException("订单不存在");
         }
-        
         //4. 检查订单状态，只有预约中的记录才能取消
         if ( 2 == lockOrder.getStatus()) {
             log.error("订单状态不允许取消，订单号：{}, 当前状态：{}", orderNo, lockOrder.getStatus());
             throw new BusinessException("订单状态不允许取消");
         }
-        
         //5. 修改锁单状态为已取消（2）
         lockOrder.setStatus(2);
         int lockUpdateResult = courtBookingLockMapper.updateById(lockOrder);
@@ -85,7 +79,6 @@ public class OrderCancelServiceImpl implements OrderCancelService {
             throw new BusinessException("取消订单失败");
         }
         log.info("锁单状态已更新，订单号：{}, 新状态：{}", orderNo, lockOrder.getStatus());
-        
         //6. 查询并修改预约表状态（如果存在）
         // 使用订单号关联的预约记录，确保唯一性
         LambdaQueryWrapper<CourtBooking> bookingWrapper = new LambdaQueryWrapper<>();
@@ -102,7 +95,6 @@ public class OrderCancelServiceImpl implements OrderCancelService {
         } else {
             log.info("未找到对应的预约记录，订单号：{}", orderNo);
         }
-        
         //7. 查询并修改订单表状态（如果存在）
         LambdaQueryWrapper<Order> orderWrapper = new LambdaQueryWrapper<>();
         orderWrapper.eq(Order::getOrderNo, orderNo);
@@ -120,7 +112,6 @@ public class OrderCancelServiceImpl implements OrderCancelService {
         } else {
             log.info("未找到对应的订单记录，订单号：{}", orderNo);
         }
-        
         //8. 构建响应 VO
         CancelOrderResponseVO responseVO = new CancelOrderResponseVO();
         responseVO.setOrderNo(orderNo);
