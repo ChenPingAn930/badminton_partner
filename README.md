@@ -3,6 +3,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://openjdk.java.net/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7.x-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2021.0.8-brightgreen.svg)](https://spring.io/projects/spring-cloud)
 
 ![屏幕截图 2026-03-23 164512.png](doc/屏幕截图%202026-03-23%20164512.png)
 ![屏幕截图 2026-03-23 164525.png](doc/屏幕截图%202026-03-23%20164525.png)
@@ -14,9 +15,9 @@
 
 ## 📖 项目简介
 
-**约球搭子平台**是一个面向羽毛球爱好者的**约球社交 + 场馆预约**O2O 平台后端项目。项目采用 SpringBoot + MyBatis-Plus + Maven 多模块架构，实现了用户管理、约球发布与加入、场馆查询与预订、订单管理、实时通知等核心功能。
+**约球搭子平台**是一个面向羽毛球爱好者的**约球社交 + 场馆预约**O2O 平台后端项目。项目采用 Spring Cloud 微服务架构，实现了用户管理、约球发布与加入、场馆查询与预订、订单管理、实时通知等核心功能。
 
-> **项目定位**：纯用户端（C 端）后端服务，已完成核心业务逻辑开发
+> **项目定位**：纯用户端（C 端）微服务后端系统，已完成核心业务逻辑开发
 
 ### ✨ 核心功能
 
@@ -30,9 +31,18 @@
 
 ### 核心技术
 - **基础框架**：Spring Boot 2.7.x
+- **微服务框架**：Spring Cloud 2021.0.8
+- **微服务组件**：Spring Cloud Alibaba 2021.0.5.0
 - **ORM 框架**：MyBatis-Plus 3.5.x（使用 XML 映射）
 - **构建工具**：Maven 3.6+（多模块管理）
 - **数据库**：MySQL 8.0
+
+### 微服务组件
+- **服务注册发现**：Nacos Discovery
+- **配置中心**：Nacos Config
+- **API 网关**：Spring Cloud Gateway
+- **服务调用**：OpenFeign
+- **负载均衡**：Spring Cloud LoadBalancer
 
 ### 中间件
 - **缓存**：Redis
@@ -54,245 +64,198 @@
 
 ## 📁 模块架构与功能关系
 
-### 模块依赖关系图
+### 微服务架构图
 ```
-┌─────────────────────────────────────────────────────┐
-│              badminton-api (统一入口)                │
-│         配置管理、多环境支持 (admin/client)          │
-└──────────────────┬──────────────────────────────────┘
-                   │
-        ┌──────────┴──────────┐
-        │                     │
-┌───────▼────────┐   ┌────────▼────────┐
-│ badminton-admin│   │ badminton-client│
-│   (管理端)      │   │    (C 端)        │
-│               │   │ 10 个 Controller │
-│               │   │ - UserController │
-│               │   │ - GameController │
-│               │   │ - CourtController│
-│               │   │ - OrderController│
-│               │   │ - Notification...│
-└───────────────┘   └────────┬────────┘
-                              │
-        ┌─────────────────────┼─────────────────────┐
-        │                     │                     │
-┌───────▼────────┐   ┌───────▼────────┐   ┌───────▼────────┐
-│ 公共服务模块   │   │  业务服务模块   │   │  基础设施模块   │
-│                │   │                │   │                │
-│ common-core    │   │ service-user   │   │ common-database│
-│ common-security│   │ service-game   │   │ common-redis   │
-│ common-minio   │   │ service-court  │   │ common-rabbitmq│
-└────────────────┘   │ service-order  │   └────────────────┘
-                     │ service-notif. │
-                     └────────────────┘
+                                    ┌─────────────────────┐
+                                    │   客户端 (App/H5)    │
+                                    └──────────┬──────────┘
+                                               │
+                                    ┌──────────▼──────────┐
+                                    │  Nginx / SLB        │
+                                    │  (负载均衡)          │
+                                    └──────────┬──────────┘
+                                               │
+                        ┌──────────────────────▼──────────────────────┐
+                        │     Spring Cloud Gateway (:8081)            │
+                        │  - JWT 验证                                  │
+                        │  - 用户信息注入 Header                       │
+                        │  - 路由转发                                  │
+                        │  - WebSocket 代理                            │
+                        │  - 限流/熔断                                 │
+                        └──────┬──────────┬──────────┬───────────────┘
+                               │          │          │
+                    ┌──────────▼───┐ ┌───▼────────┐ │
+                    │  User        │ │  Court     │ │
+                    │  Service     │ │  Service   │ │
+                    │  :8086       │ │  :8082     │ │
+                    │  user_db     │ │  court_db  │ │
+                    └──────┬───────┘ └─────┬──────┘ │
+                           │               │        │
+                    ┌──────▼───────┐ ┌─────▼────────▼──┐
+                    │  Order       │ │  Game           │
+                    │  Service     │ │  Service        │
+                    │  :8083       │ │  :8084          │
+                    │  order_db    │ │  game_db        │
+                    └──────┬───────┘ └─────┬───────────┘
+                           │               │
+                    ┌──────▼───────────────▼──────────┐
+                    │  Notification  │                │
+                    │  Service       │                │
+                    │  :8085         │                │
+                    │  notify_db     │                │
+                    └────────────────┴────────────────┘
+                    
+        ┌─────────────────────────────────────────────────┐
+        │              基础设施层                           │
+        ├──────────────┬──────────────┬───────────────────┤
+        │   Nacos      │   Redis      │   RabbitMQ        │
+        │  (注册+配置)  │  (缓存+锁)   │  (异步消息)        │
+        └──────────────┴──────────────┴───────────────────┘
+        
+        ┌─────────────────────────────────────────────────┐
+        │              存储层                               │
+        ├──────────────┬──────────────┬───────────────────┤
+        │   MySQL      │   MinIO      │                   │
+        │  (独立数据库)  │  (文件存储)   │                   │
+        └──────────────┴──────────────┴───────────────────┘
+```
+
+### 服务依赖关系
+```
+Gateway
+  ↓
+User Service ←─────────────────────┐
+  ↓                                │
+Court Service                      │
+  ↑                                │
+  │ (Feign)                        │
+Order Service ──→ Notification     │
+  ↓                    ↑           │
+Game Service ──────────┘           │
+  ↓                                │
+File Service (集成在User Service)   │
+  (被所有服务调用)
 ```
 
 ### 各模块职责详解
 
-#### 1️⃣ **badminton-api** - 统一 API 入口层
-**职责**：应用启动入口、配置文件管理
+#### 1️⃣ **badminton-gateway** - API 网关
+**职责**：统一入口、JWT 验证、路由转发、用户信息注入
 **内容**：
-- `application.yml` - 公共配置
-- `application-admin.yml` - 管理端配置
-- `application-client.yml` - C 端配置
-**端口**：
-- C 端：8080
-- 管理端：8081
+- `GatewayApplication` - 网关启动类
+- `AuthGlobalFilter` - JWT 认证过滤器
+- `application.yml` - 网关配置（端口 8081）
+**端口**：8081
 
 ---
 
-#### 2️⃣ **badminton-client** - C 端控制器层
-**职责**：接收 HTTP 请求、参数校验、调用 Service、返回响应
+#### 2️⃣ **badminton-service-user** - 用户服务
+**职责**：用户管理、认证、在线状态、文件上传
 **已实现的 Controller**：
 
 | Controller | 路径前缀 | 功能描述 |
 |-----------|---------|---------|
-| [`UserController`](badminton-client/src/main/java/com/badminton/client/controller/UserController.java) | `/client/v1/user` | 用户登录、注册、信息管理、密码修改、我的预约 |
-| [`GameController`](badminton-client/src/main/java/com/badminton/client/controller/GameController.java) | `/client/v1/game/invite` | 约球列表、详情、发布、加入、取消、退出 |
-| [`CourtController`](badminton-client/src/main/java/com/badminton/client/controller/CourtController.java) | `/client/v1/court` | 球馆列表、详情、场地可用性查询 |
-| [`CerateOderController`](badminton-client/src/main/java/com/badminton/client/controller/CerateOderController.java) | `/client/v1/order` | 订单创建、列表查询、详情查询 |
-| [`NotificationController`](badminton-client/src/main/java/com/badminton/client/controller/NotificationController.java) | `/client/v1/notification` | 消息列表、未读数量、标记已读、删除 |
-| [`UserGameController`](badminton-client/src/main/java/com/badminton/client/controller/UserGameController.java) | `/client/v1/my/game` | 我发布的约球、我加入的约球 |
-| [`FileUploadController`](badminton-client/src/main/java/com/badminton/client/controller/FileUploadController.java) | `/client/v1/file` | 单文件上传、多文件上传 |
-| [`UserOnlineController`](badminton-client/src/main/java/com/badminton/client/controller/UserOnlineController.java) | `/client/v1/user/online` | 查询用户在线状态 |
-| [`GameCommentController`](badminton-client/src/main/java/com/badminton/client/controller/GameCommentController.java) | `/client/v1/game/comment` | 评论发布、列表查询、点赞 |
+| [`UserController`](badminton-service-user/src/main/java/com/badminton/service/user/controller/UserController.java) | `/client/v1/user` | 用户登录、注册、信息管理、密码修改、我的预约 |
+| [`UserOnlineController`](badminton-service-user/src/main/java/com/badminton/service/user/controller/UserOnlineController.java) | `/client/v1/user/online` | 查询用户在线状态 |
+| [`FileUploadController`](badminton-service-user/src/main/java/com/badminton/service/user/controller/FileUploadController.java) | `/client/v1/file` | 单文件上传、多文件上传 |
 
-**统一响应格式**：`Result<T>`
-**统一接口前缀**：`/client/v1/`
+**端口**：8086
+**数据库**：user_db
 
 ---
 
-#### 3️⃣ **badminton-common** - 公共能力模块
+#### 3️⃣ **badminton-service-court** - 场馆服务
+**职责**：球馆与场地管理
+**已实现的 Controller**：
 
-##### badminton-common-core
-**职责**：核心工具类、统一响应、异常处理
+| Controller | 路径前缀 | 功能描述 |
+|-----------|---------|---------|
+| [`CourtController`](badminton-service-court/src/main/java/com/badminton/service/court/controller/CourtController.java) | `/client/v1/court` | 球馆列表、详情、场地可用性查询 |
+
+**端口**：8082
+**数据库**：court_db
+
+---
+
+#### 4️⃣ **badminton-service-order** - 订单服务
+**职责**：订单管理与锁单机制
+**已实现的 Controller**：
+
+| Controller | 路径前缀 | 功能描述 |
+|-----------|---------|---------|
+| [`CreateOrderController`](badminton-service-order/src/main/java/com/badminton/service/order/controller/CreateOrderController.java) | `/client/v1/order` | 订单创建、列表查询、详情查询 |
+
+**端口**：8083
+**数据库**：order_db
+
+---
+
+#### 5️⃣ **badminton-service-game** - 约球服务
+**职责**：约球活动管理
+**已实现的 Controller**：
+
+| Controller | 路径前缀 | 功能描述 |
+|-----------|---------|---------|
+| [`GameController`](badminton-service-game/src/main/java/com/badminton/service/game/controller/GameController.java) | `/client/v1/game/invite` | 约球列表、详情、发布、加入、取消、退出 |
+| [`UserGameController`](badminton-service-game/src/main/java/com/badminton/service/game/controller/UserGameController.java) | `/client/v1/my/game` | 我发布的约球、我加入的约球 |
+| [`GameCommentController`](badminton-service-game/src/main/java/com/badminton/service/game/controller/GameCommentController.java) | `/client/v1/game/comment` | 评论发布、列表查询、点赞 |
+
+**端口**：8084
+**数据库**：game_db
+
+---
+
+#### 6️⃣ **badminton-service-notification** - 通知服务
+**职责**：消息推送与管理
+**已实现的 Controller**：
+
+| Controller | 路径前缀 | 功能描述 |
+|-----------|---------|---------|
+| [`NotificationController`](badminton-service-notification/src/main/java/com/badminton/service/notification/controller/NotificationController.java) | `/client/v1/notification` | 消息列表、未读数量、标记已读、删除 |
+
+**端口**：8085
+**数据库**：notification_db
+
+---
+
+### 公共模块详解
+
+#### badminton-common-core
+**职责**：核心工具类、统一响应、异常处理、Feign客户端
 **内容**：
 - [`Result<T>`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/result/Result.java) - 统一响应格式封装
 - [`GlobalExceptionHandler`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/exception/GlobalExceptionHandler.java) - 全局异常处理器
 - [`BusinessException`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/exception/BusinessException.java) - 业务异常类
 - [`HttpStatus`](badminton-common/badminton-common-core/src/main/java/com/badminton/common/core/constant/HttpStatus.java) - HTTP 状态码枚举（含自定义业务码）
 - DTO/VO 基类、分页结果封装
+- Feign 客户端接口（CourtFeignClient、GameNotificationFeignClient等）
 
-##### badminton-common-database
-**职责**：数据库实体、Mapper 接口
+#### badminton-common-database
+**职责**：数据库基础配置（已简化，各服务独立管理自己的Entity和Mapper）
 **内容**：
-- 实体类：`User`, `Court`, `CourtBooking`, `CourtBookingLock`, `CourtCourt`, `BaseEntity`
-- Mapper 接口（MyBatis XML 映射）
+- `BaseEntity` - 基础实体类
+- MyBatis Plus 配置
 
-##### badminton-common-security
+#### badminton-common-security
 **职责**：安全认证相关
 **内容**：
 - [`JwtUtil`](badminton-common/badminton-common-security/src/main/java/com/badminton/common/security/util/JwtUtil.java) - JWT 工具类（生成/解析 Token）
-- [`UserQueryUtil`](badminton-common/badminton-common-security/src/main/java/com/badminton/common/security/util/UserQueryUtil.java) - 用户查询工具类（Token 解析、用户获取）
-- 拦截器配置
+- [`UserQueryUtil`](badminton-common/badminton-common-security/src/main/java/com/badminton/common/security/util/UserQueryUtil.java) - 用户查询工具类（从 Header 获取用户信息）
 
-##### badminton-common-redis
-**职责**：Redis 配置（当前未实际使用）
+#### badminton-common-redis
+**职责**：Redis 配置
 **内容**：`RedisConfig` 配置类
 
-##### badminton-common-rabbitmq
-**职责**：RabbitMQ 配置（当前未实际使用）
+#### badminton-common-rabbitmq
+**职责**：RabbitMQ 配置
 **内容**：`RabbitMQConfig` 配置类
 
-##### badminton-common-minio
+#### badminton-common-minio
 **职责**：MinIO 文件存储服务
 **内容**：
 - `MinioService` - 文件上传、下载、删除服务
 - `MinioUrlUtil` - 文件访问 URL 生成工具
 - 存储策略：按日期分目录 `/badminton-files/yyyy/MM/dd/uuid_timestamp.ext`
-
----
-
-#### 4️⃣ **业务服务模块**
-
-##### badminton-service-user - 用户服务
-**职责**：用户管理、认证、在线状态
-**核心功能**：
-- ✅ 用户登录（手机号 + 密码，BCrypt 验证）
-- ✅ 用户注册
-- ✅ 个人信息管理（昵称、头像、城市、学校、羽毛球等级）
-- ✅ 密码修改
-- ✅ 我的预约列表查询
-- ✅ WebSocket 在线状态管理
-  - 心跳机制（heartbeat → heartbeat_ack）
-  - 在线/离线状态实时更新
-  - 最后心跳时间追踪
-
-**关键类**：
-- [`UserAuthService`](badminton-service-user/src/main/java/com/badminton/service/user/service/UserAuthService.java) - 用户认证服务
-- [`UserProfileService`](badminton-service-user/src/main/java/com/badminton/service/user/service/UserProfileService.java) - 用户资料服务
-- [`UserOnlineService`](badminton-service-user/src/main/java/com/badminton/service/user/service/UserOnlineService.java) - 在线状态服务
-- [`WebSocketServer`](badminton-service-user/src/main/java/com/badminton/service/user/WebSocket/WebSocketServer.java) - WebSocket 服务端
-
----
-
-##### badminton-service-game - 约球服务
-**职责**：约球活动管理
-**核心功能**：
-- ✅ 发布约球（标题、内容、时间、地点、人数限制、等级要求）
-- ✅ 约球列表查询（支持城市、日期、等级筛选）
-- ✅ 约球详情查看
-- ✅ 加入约球（自动检查等级、人数、日期）
-- ✅ 取消约球（仅发布者可操作，通知所有参与者）
-- ✅ 退出约球（通知发布者）
-- ✅ 我发布的/我加入的约球查询
-
-**业务规则**：
-- 等级匹配：用户等级需在 [minLevel, maxLevel] 范围内
-- 人数控制：currentParticipants < maxParticipants 才能加入
-- 时间校验：过期约球不可加入
-- 幂等性：防止重复加入
-
-**关键类**：
-- [`GameService`](badminton-service-game/src/main/java/com/badminton/service/game/service/impl/GameServiceimpl.java) - 约球核心服务
-- [`UserGameQueryService`](badminton-service-game/src/main/java/com/badminton/service/game/service/impl/UserGameQueryServiceImpl.java) - 约球查询服务
-
----
-
-##### badminton-service-court - 场馆服务
-**职责**：球馆与场地管理
-**核心功能**：
-- ✅ 球馆列表查询（支持城市、区域筛选）
-- ✅ 球馆详情查看（价格、营业时间、图片）
-- ✅ 场地可用性查询（按日期查看时间段状态）
-
-**数据结构**：
-```java
-CourtVO {
-  id, name, coverImage, address,
-  pricePerHour, city, district, cityCode,
-  status, businessHours, imagesList, description
-}
-
-TimeSlotVO {
-  startTime, endTime,
-  status (0:空闲 1:已预订 2:维修中 3:不可用)
-}
-```
-
-**关键类**：
-- [`CourtService`](badminton-service-court/src/main/java/com/badminton/service/court/service/CourtService.java) - 场馆服务
-
----
-
-##### badminton-service-order - 订单服务
-**职责**：订单管理与锁单机制
-**核心功能**：
-- ✅ 创建订单（锁单机制）
-- ✅ 订单列表查询（按状态筛选）
-- ✅ 订单详情查询
-
-**核心流程**：
-1. **锁单**：创建 `CourtBookingLock` 记录（状态 0=待支付，30 分钟过期）
-2. **冲突检测**：检查时间段是否已被锁定或预订
-3. **价格计算**：根据时长和单价自动计算总价
-4. **双表设计**：
-   - `court_booking_locks`：待支付订单
-   - `orders`：已支付/已完成订单
-
-**状态码**：
-- 0: 待支付
-- 1: 已支付
-- 2: 已取消
-- 3: 已退款
-- 4: 已完成
-
-**关键类**：
-- [`OrderCreateService`](badminton-service-order/src/main/java/com/badminton/service/order/service/impl/OrderCreateServiceImpl.java) - 订单创建服务
-- [`OrderQueryService`](badminton-service-order/src/main/java/com/badminton/service/order/service/impl/OrderQueryServiceImpl.java) - 订单查询服务
-
----
-
-##### badminton-service-notification - 通知服务
-**职责**：消息推送与管理
-**核心功能**：
-- ✅ 消息推送（系统通知、约球通知、互动通知）
-- ✅ 消息列表查询（分页、按类型/已读状态筛选）
-- ✅ 未读消息数量统计
-- ✅ 消息已读标记
-- ✅ 消息删除
-
-**推送策略**：
-```java
-// 1. 写入消息表（持久化）
-messageMapper.insert(message);
-
-// 2. 查询用户在线状态
-UserOnlineStatusDTO status = userOnlineService.getOnlineStatus(userId);
-
-// 3. 在线则 WebSocket 推送，离线则跳过（消息已存库）
-if (status.getOnlineStatus() == 1) {
-    WebSocketServer.sendMessageToUser(userId, content);
-}
-```
-
-**应用场景**：
-- 用户加入约球 → 通知发布者
-- 用户退出约球 → 通知发布者
-- 取消约球 → 通知所有参与者
-
-**关键类**：
-- [`GameNotificationService`](badminton-service-notification/src/main/java/com/badminton/service/notification/service/impl/GameNotificationServiceImpl.java) - 通知服务
 
 ---
 
@@ -332,138 +295,107 @@ service-user   service-game   service-notification
 - JDK 17（项目使用 Java 17）
 - Maven 3.6+
 - MySQL 8.0+
-
-**可选环境**（根据需求）：
-- Redis 6.0+（预留，当前未使用）
-- RabbitMQ 3.8+（预留，当前未使用）
+- Redis 6.0+（用于分布式锁 Redisson）
+- RabbitMQ 3.8+（用于异步消息通知）
 - MinIO（文件上传功能需要）
+- Nacos 2.x（服务注册发现与配置中心）
 
 ### 2. 数据库初始化
 
-执行 `表结构.md` 中的 SQL 语句创建数据库和表。
+项目采用微服务架构，每个服务有独立的数据库。需要创建以下数据库并执行对应的 SQL 脚本：
 
-**核心数据表**：
+**数据库列表**：
+- `badminton_user` - 用户服务数据库
+- `badminton_court` - 场馆服务数据库
+- `badminton_order` - 订单服务数据库
+- `badminton_game` - 约球服务数据库
+- `badminton_notification` - 通知服务数据库
+
+**各数据库核心表**：
+
+**user_db**：
 - `users` - 用户表
-- `game_invites` - 约球表
-- `game_participants` - 参与者表
+- `user_profiles` - 用户资料表
+- `user_online_status` - 在线状态表
+
+**court_db**：
 - `courts` - 球馆表
 - `court_courts` - 场地表
 - `court_bookings` - 预约表
-- `court_booking_locks` - 锁单表
+
+**order_db**：
 - `orders` - 订单表
+- `court_booking_locks` - 锁单表（待支付订单）
+- `court_bookings` - 预约表（已支付订单）
+
+**game_db**：
+- `game_invites` - 约球表
+- `game_participants` - 参与者表
+- `game_comments` - 评论表
+
+**notification_db**：
 - `messages` - 消息表
-- `user_online_status` - 在线状态表
+- `notifications` - 通知表
 
 ### 3. 配置修改
 
-#### 方式一：直接修改配置文件（推荐新手）
+每个微服务都有独立的 `application.yml` 配置文件，当前配置指向远程服务器（192.168.191.128）。如需本地运行，需要修改以下配置：
 
-1. **复制配置文件模板**（如已存在可跳过）：
-```bash
-cp badminton-api/src/main/resources/application-client.example.yml \
-   badminton-api/src/main/resources/application-client.yml
-```
+**需要修改的配置项**：
 
-2. **编辑 `application-client.yml`**，修改以下关键配置：
+1. **Nacos 地址**（所有服务）：
+   - 当前：`192.168.191.128:8848`
+   - 本地运行改为：`localhost:8848`
 
-```yaml
-# ==================== 数据库配置（必填） ====================
-spring:
-  datasource:
-    username: root                          # 你的数据库用户名
-    password: your_database_password        # 【必填】你的数据库密码
+2. **数据库密码**（所有服务）：
+   - 当前：`123456`
+   - 改为你的 MySQL 密码
 
-# ==================== MinIO 配置（文件上传需要） ====================
-minio:
-  accessKey: your_minio_access_key          # 【必填】MinIO 访问密钥
-  secretKey: your_minio_secret_key          # 【必填】MinIO 秘密密钥
-  publicEndpoint: http://your-ip:9000       # 【必填】外部访问地址
+3. **RabbitMQ 配置**（game-service 和 notification-service）：
+   - 当前 host：`192.168.191.128`
+   - 本地运行改为：`localhost`
+   - 当前 username：`hmall`，password：`123`
+   - 根据实际 RabbitMQ 配置修改
 
-# ==================== JWT 认证配置（必填） ====================
-jwt:
-  secret: your-random-secret-key-here       # 【必填】JWT 密钥，建议随机字符串
-```
+4. **JWT 密钥**（gateway 和各服务）：
+   - 必须保持一致
+   - 当前值：`badminton-platform-secret-key-2026-for-jwt-token-generation-and-validation`
 
-#### 方式二：使用环境变量（推荐）
-
-```bash
-# Linux/Mac
-export DB_PASSWORD=your_password
-export MINIO_ACCESS_KEY=your_key
-export MINIO_SECRET_KEY=your_secret
-export JWT_SECRET=your_random_secret
-mvn spring-boot:run -Dspring-boot.run.profiles=client
-
-# Windows PowerShell
-$env:DB_PASSWORD="your_password"
-$env:MINIO_ACCESS_KEY="your_key"
-$env:MINIO_SECRET_KEY="your_secret"
-$env:JWT_SECRET="your_random_secret"
-mvn spring-boot:run -Dspring-boot.run.profiles=client
-```
-
-#### 配置项说明
-
-| 配置项 | 环境变量 | 默认值 | 说明 |
-|--------|---------|--------|------|
-| 数据库用户名 | `DB_USERNAME` | `root` | MySQL 用户名 |
-| 数据库密码 | `DB_PASSWORD` | 无 | **【必填】** MySQL 密码 |
-| Redis 主机 | `REDIS_HOST` | `localhost` | Redis 地址（当前未使用） |
-| Redis 密码 | `REDIS_PASSWORD` | 空 | Redis 密码（可选） |
-| MinIO AccessKey | `MINIO_ACCESS_KEY` | 无 | **【必填】** MinIO 密钥 |
-| MinIO SecretKey | `MINIO_SECRET_KEY` | 无 | **【必填】** MinIO 密钥 |
-| MinIO 公共地址 | `MINIO_PUBLIC_ENDPOINT` | `http://your-public-ip:9000` | 文件访问 URL |
-| JWT 密钥 | `JWT_SECRET` | `change-this-to-random-string-in-production` | **【必填】** Token 签名密钥 |
-
-#### JWT 密钥生成方法
-
-**重要**：生产环境必须使用随机字符串！
-
-- **方法 1（在线）**：访问 https://randomkeygen.com/ 生成
-- **方法 2（命令行）**：`openssl rand -base64 32`
-- **方法 3（Python）**：`python -c "import secrets; print(secrets.token_urlsafe(32))"`
-- **方法 4（手动）**：随意输入一串至少 32 位的随机字符
-
-#### 注意事项
-
-1. ⚠️ **首次运行前必须先修改配置**，否则项目无法启动
-2. 🔒 **开源版本已移除真实密码**，请根据自己的环境配置
-3. 📝 详细配置示例参考 [`application-client.example.yml`](badminton-api/src/main/resources/application-client.example.yml)
-4. 🛡️ 不要将包含真实密码的配置文件提交到 Git
+**注意**：生产环境请修改所有默认密码和密钥！
 
 ### 4. 启动项目
 
-#### 管理端启动
+**启动顺序**：
 
+1. **启动基础设施**：
+   - Nacos Server（192.168.191.128:8848 或本地 localhost:8848）
+   - MySQL（localhost:3306）
+   - Redis（localhost:6379）
+   - RabbitMQ（192.168.191.128:5672 或本地 localhost:5672）
+   - MinIO（localhost:9000）
+
+2. **启动微服务**（使用 IDEA 直接运行各服务的 Application 类）：
+   - `GatewayApplication` (端口 8081)
+   - `UserServiceApplication` (端口 8086)
+   - `CourtServiceApplication` (端口 8082)
+   - `OrderServiceApplication` (端口 8083)
+   - `GameServiceApplication` (端口 8084)
+   - `NotificationServiceApplication` (端口 8085)
+
+**或者使用 Maven 命令启动**：
 ```bash
-# 切换到api模块
-cd badminton-api
-
-# 修改application.yml中的spring.profiles.active为admin
-
-# 启动管理端
-mvn spring-boot:run -Dspring-boot.run.profiles=admin
-```
-
-#### C端启动
-
-```bash
-# 切换到api模块
-cd badminton-api
-
-# 修改application.yml中的spring.profiles.active为client
-
-# 启动C端
-mvn spring-boot:run -Dspring-boot.run.profiles=client
+# 在各个服务模块目录下执行
+mvn spring-boot:run
 ```
 
 ### 5. 访问 API 文档
 
-启动后访问：
-- **C 端 API 文档**：http://localhost:8080/doc.html
-- **管理端 API 文档**：http://localhost:8081/doc.html（管理端功能预留）
+所有服务启动后，通过网关访问：
+- **API 文档**：http://localhost:8081/doc.html
 
-**API 测试工具**：推荐使用 Postman 或 Apifox
+**注意**：由于使用了 Gateway 路由，Swagger 文档可能需要配置聚合才能正常显示。建议使用 Postman 或 Apifox 进行接口测试。
+
+**WebSocket 连接**：`ws://localhost:8081/websocket?token=xxx`
 
 ## ✨ 项目特点
 

@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/badminton-api/badminton-api.iml" filepath="$PROJECT_DIR$/badminton-api/badminton-api.iml" />
+      <module fileurl="file://$PROJECT_DIR$/badminton-gateway/badminton-client.iml" filepath="$PROJECT_DIR$/badminton-gateway/badminton-client.iml" />
       <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-core/badminton-common-core.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-core/badminton-common-core.iml" />
       <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-database/badminton-common-database.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-database/badminton-common-database.iml" />
       <module fileurl="file://$PROJECT_DIR$/badminton-common/badminton-common-rabbitmq/badminton-common-rabbitmq.iml" filepath="$PROJECT_DIR$/badminton-common/badminton-common-rabbitmq/badminton-common-rabbitmq.iml" />

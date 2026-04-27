@@ -37,7 +37,7 @@ class OrderController {
      */
     @RequestMapping("/create")
    public Result<CreateOrderResponseVO> create(@RequestHeader("Authorization") String token,
-                         @RequestBody CreateOrderDTO createOrderDTO) {
+                         @RequestBody CreateOrderDTO createOrderDTO) throws InterruptedException {
         log.info("创建订单");
         CreateOrderResponseVO responseVO = orderCreateService.create(createOrderDTO, token);
         return Result.success("订单创建成功", responseVO);

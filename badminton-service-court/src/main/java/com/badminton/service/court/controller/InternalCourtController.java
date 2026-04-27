@@ -2,10 +2,10 @@ package com.badminton.service.court.controller;
 
 import com.badminton.common.core.dto.CourtCourtDTO;
 import com.badminton.common.core.dto.CourtDTO;
-import com.badminton.common.database.entity.Court;
-import com.badminton.common.database.entity.CourtCourt;
-import com.badminton.common.database.mapper.CourtCourtMapper;
-import com.badminton.common.database.mapper.CourtMapper;
+import com.badminton.service.court.entity.Court;
+import com.badminton.service.court.entity.CourtCourt;
+import com.badminton.service.court.mapper.CourtCourtMapper;
+import com.badminton.service.court.mapper.CourtMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -31,11 +31,6 @@
             <groupId>com.badminton</groupId>
             <artifactId>badminton-common-redis</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.badminton</groupId>
-            <artifactId>badminton-common-rabbitmq</artifactId>
-        </dependency>
-        
         <!-- SpringBoot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
