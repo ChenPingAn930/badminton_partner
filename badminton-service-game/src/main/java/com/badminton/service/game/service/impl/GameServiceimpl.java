@@ -23,6 +23,8 @@ import com.badminton.service.game.entity.GameInvite;
 import com.badminton.service.game.mapper.GameMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +70,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Autowired
+    private RedissonClient redisson;
 
 
     /**
@@ -283,7 +288,7 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
     @Transactional//事务
     public Integer join(String token, Long inviteId) {
         log.info("加入约球");
-        //✅ 从 UserContext 获取用户信息
+        //从 UserContext 获取用户信息
         UserDTO user = userQueryUtil.getCurrentUser();
         log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         log.info("用户昵称：{}", user.getNickname());
@@ -336,27 +341,37 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         if (participantCount > 0 && participantCount!=null) {
             throw new BusinessException("加入失败，您已经是参与者或无法加入");
         }
-        //7. 执行插入操作（使用 ON DUPLICATE KEY UPDATE，如果已存在则更新状态）
+
+        //7. 执行插入操作（使用分布式锁防止并发）
         log.info("约球信息：current={}, max={}", gameInvite.getCurrentParticipants(), gameInvite.getMaxParticipants());
-        
-        Integer affectedRows = gameMapper.join(inviteId, user.getId());
-        
-        // 记录操作结果（用于调试）
-        log.info("加入约球操作完成，受影响行数：{}", affectedRows);
-        
-        //8. 检查是否成功加入（如果 current_participants >= max_participants，则第二步的 UPDATE 不会影响任何行）
-        // 重新查询约球信息，确认是否真的加入成功
-        GameInvite updatedInvite = gameMapper.selectById(inviteId);
-        if (updatedInvite == null) {
-            throw new BusinessException("约球不存在");
+        // 创建锁对象，锁的key是约球ID
+        RLock lock = redisson.getLock("game:join:" + inviteId);
+        lock.lock(); // 获取锁
+        Integer affectedRows;
+        try {
+            // 在锁保护下执行加入操作
+            affectedRows = gameMapper.join(inviteId, user.getId());
+            // 记录操作结果
+            log.info("加入约球操作完成，受影响行数：{}", affectedRows);
+            if (affectedRows <= 0) {
+                throw new BusinessException("加入约球失败");
+            }
+            // 重新查询约球信息，确认是否真的加入成功
+            GameInvite updatedInvite = gameMapper.selectById(inviteId);
+            if (updatedInvite == null) {
+                throw new BusinessException("约球不存在");
+            }
+            // 如果当前人数已经超过最大人数，说明在我们加入的瞬间满了
+            if (updatedInvite.getCurrentParticipants() > updatedInvite.getMaxParticipants()) {
+                throw new BusinessException("约球已满");
+            }
+        } finally {
+            // 无论是否发生异常，都要释放锁
+            lock.unlock();
+            log.debug("释放约球加入锁，inviteId: {}", inviteId);
         }
-        
-        // 如果当前人数已经超过最大人数，说明在我们加入的瞬间满了
-        if (updatedInvite.getCurrentParticipants() > updatedInvite.getMaxParticipants()) {
-            throw new BusinessException("约球已满");
-        }
-        
-        //9. 通知发起者，用户加入了约球（异步 MQ）
+
+        //8. 通知发起者，用户加入了约球（异步 MQ，不需要在锁内）
         try {
             PushNotificationRequest request = new PushNotificationRequest(
                 gameInvite.getPublisherId(), 
@@ -375,9 +390,9 @@ public class GameServiceimpl implements com.badminton.service.game.service.GameS
         } catch (Exception e) {
             log.error("发送约球加入通知到MQ失败，但不影响加入流程", e);
         }
+        
         return affectedRows;
     }
-
     /**
      * 取消约球
      */

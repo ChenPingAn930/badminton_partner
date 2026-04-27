@@ -17,6 +17,8 @@ import com.badminton.service.order.domain.vo.CreateOrderResponseVO;
 import com.badminton.service.order.service.OrderCreateService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 订单创建服务实现
@@ -46,6 +49,9 @@ public class OrderCreateServiceImpl implements OrderCreateService {
     
     @Autowired
     private CourtFeignClient courtFeignClient;
+
+    @Autowired
+    private RedissonClient redisson;
     
     /**
      * 创建订单
@@ -56,7 +62,7 @@ public class OrderCreateServiceImpl implements OrderCreateService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public CreateOrderResponseVO create(CreateOrderDTO createOrderDTO, String token) {
+    public CreateOrderResponseVO create(CreateOrderDTO createOrderDTO, String token) throws InterruptedException {
         log.info("开始创建订单，参数：{}", createOrderDTO);
         
         // 1. 判空
@@ -156,30 +162,44 @@ public class OrderCreateServiceImpl implements OrderCreateService {
         lock.setExpireTime(expireTime);
         lock.setCreatedAt(now); // 设置创建时间
         
-        // 3.4 写入数据库（唯一索引会防止并发重复插入）
-        try {
-            int insertResult = courtBookingLockMapper.insert(lock);
-            if (insertResult <= 0) {
-                log.error("锁单插入失败，锁单数据：{}", lock);
-                throw new RuntimeException("创建订单失败");
-            }
-        } catch (DuplicateKeyException e) {
-            // 捕获数据库唯一索引冲突（高并发下的最后一道防线）
-            log.warn("场地已被他人抢先锁定（并发冲突），场地 ID: {}, 日期：{}, 时间：{}-{}",
-                    createOrderDTO.getCourtCourtId(),
-                    createOrderDTO.getBookingDate(),
-                    createOrderDTO.getStartTime(),
-                    createOrderDTO.getEndTime());
-            throw new RuntimeException("该时间段场地已被他人抢先锁定，请重新选择");
-        } catch (DataAccessException e) {
-            // 其他数据库访问异常
-            log.error("数据库操作异常，场地 ID: {}, 错误信息：{}",
-                    createOrderDTO.getCourtCourtId(), e.getMessage(), e);
-            throw new RuntimeException("创建订单失败，请稍后重试");
+        // 3.4 写入数据库（唯一索引会防止并发重复插入，并且使用分布式锁）
+        RLock redissonLock = redisson.getLock("Court:create:" + createOrderDTO.getCourtCourtId()+
+                ":"+createOrderDTO.getBookingDate()+
+                ":"+createOrderDTO.getStartTime());
+        boolean locked = redissonLock.tryLock(3, 30, TimeUnit.SECONDS);
+        if (!locked) {
+            log.warn("获取锁失败，请稍后再试");
+            throw new RuntimeException("获取锁失败，请稍后再试");
         }
-
+        try {
+            try {
+                int insertResult = courtBookingLockMapper.insert(lock);
+                if (insertResult <= 0) {
+                    log.error("锁单插入失败，锁单数据：{}", lock);
+                    throw new RuntimeException("创建订单失败");
+                }
+            } catch (DuplicateKeyException e) {
+                // 捕获数据库唯一索引冲突（高并发下的最后一道防线）
+                log.warn("场地已被他人抢先锁定（并发冲突），场地 ID: {}, 日期：{}, 时间：{}-{}",
+                        createOrderDTO.getCourtCourtId(),
+                        createOrderDTO.getBookingDate(),
+                        createOrderDTO.getStartTime(),
+                        createOrderDTO.getEndTime());
+                throw new RuntimeException("该时间段场地已被他人抢先锁定，请重新选择");
+            } catch (DataAccessException e) {
+                // 其他数据库访问异常
+                log.error("数据库操作异常，场地 ID: {}, 错误信息：{}",
+                        createOrderDTO.getCourtCourtId(), e.getMessage(), e);
+                throw new RuntimeException("创建订单失败，请稍后重试");
+            }
+        }
+        finally {
+            // 获取到锁了，才释放
+            if (locked) {
+                redissonLock.unlock();
+            }
+        }
         log.info("锁单创建成功，锁单 ID: {}, 订单号：{}", lock.getId(), lock.getOrderNo());
-        
         // 4. 构建响应 VO
         CreateOrderResponseVO responseVO = new CreateOrderResponseVO();
         responseVO.setOrderNo(lock.getOrderNo());

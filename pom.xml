@@ -37,6 +37,8 @@
         <!-- 统一 SLF4J 和 Logback 版本 -->
         <slf4j.version>1.7.36</slf4j.version>
         <logback.version>1.2.12</logback.version>
+        <!-- Redisson 分布式锁 -->
+        <redisson.version>3.27.0</redisson.version>
     </properties>
 
     <dependencyManagement>
@@ -186,6 +188,13 @@
                 <groupId>io.minio</groupId>
                 <artifactId>minio</artifactId>
                 <version>${minio.version}</version>
+            </dependency>
+            
+            <!-- Redisson 分布式锁 -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson-spring-boot-starter</artifactId>
+                <version>${redisson.version}</version>
             </dependency>
             
             <!-- WebSocket -->

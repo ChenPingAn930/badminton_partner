@@ -14,5 +14,5 @@ public interface OrderCreateService {
      * @param token 用户登录令牌
      * @return 订单响应信息
      */
-    CreateOrderResponseVO create(CreateOrderDTO createOrderDTO, String token);
+    CreateOrderResponseVO create(CreateOrderDTO createOrderDTO, String token) throws InterruptedException;
 }
