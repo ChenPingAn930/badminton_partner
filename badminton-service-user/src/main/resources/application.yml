@@ -21,6 +21,13 @@ spring:
     port: 6379
     password:
     database: 0
+  cache:
+    type: redis
+    redis:
+      time-to-live: 1800000  # 缓存过期时间：30分钟（毫秒）
+      key-prefix: "user:"     # 缓存key前缀
+      use-key-prefix: true
+      cache-null-values: false  # 不缓存null值
 
 # MinIO 文件存储配置
 minio:

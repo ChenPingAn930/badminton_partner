@@ -12,10 +12,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import com.badminton.common.security.jwt.JwtUtil;
 
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 用户认证服务实现类
@@ -31,12 +34,15 @@ public class UserAuthServiceImpl implements UserAuthService {
     
     @Autowired
     private JwtUtil jwtUtil;
+    
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;  // 用于手动缓存
 
     /**
      * 用户登录
      */
     @Override
-    public LoginVO login(UserLoginDTO loginDTO) {
+    public User login(UserLoginDTO loginDTO) {
         log.info("用户登录");
         
         // 1. 校验用户名提交的账户密码是否为空
@@ -64,10 +70,19 @@ public class UserAuthServiceImpl implements UserAuthService {
             throw new BusinessException("密码错误");
         }
         
-        // 5. 返回登录信息
+        // 5. 登录成功后手动缓存 User 实体
+        try {
+            String cacheKey = "user:user:id:" + user.getId();
+            redisTemplate.opsForValue().set(cacheKey, user, 30, TimeUnit.MINUTES);
+            log.info("用户缓存成功，userId: {}", user.getId());
+        } catch (Exception e) {
+            log.error("用户缓存失败，但不影响登录，userId: {}", user.getId(), e);
+        }
+        
+        // 6. 返回 User 实体
         log.info("用户登录成功");
         LoginVO loginVO = new LoginVO();
-        // ✅ 生成包含公开用户信息的 Token（⚠️ 不包含手机号等敏感信息）
+        // ✅ 生成包含公开用户信息的 Token（不包含手机号等敏感信息）
         String token = jwtUtil.generateTokenWithUserInfo(
             user.getUserKey(),
             user.getNickname(),
@@ -76,8 +91,7 @@ public class UserAuthServiceImpl implements UserAuthService {
         );
         loginVO.setToken("Bearer " + token);
         BeanUtils.copyProperties(user, loginVO);
-        
-        return loginVO;
+        return user;
     }
 
     /**
@@ -125,7 +139,16 @@ public class UserAuthServiceImpl implements UserAuthService {
         // 插入用户（会自动填充 createdAt 和 updatedAt）
         int insert = userMapper.insert(user);
         
-        // 4. 返回登录信息
+        // 4. 注册成功后手动缓存 User 实体
+        try {
+            String cacheKey = "user:user:id:" + user.getId();
+            redisTemplate.opsForValue().set(cacheKey, user, 30, TimeUnit.MINUTES);
+            log.info("新用户缓存成功，userId: {}", user.getId());
+        } catch (Exception e) {
+            log.error("新用户缓存失败，但不影响注册，userId: {}", user.getId(), e);
+        }
+        
+        // 5. 返回登录信息
         log.info("用户注册成功，userId: {}", user.getId());
         LoginVO loginVO = new LoginVO();
         // ✅ 生成包含公开用户信息的 Token（⚠️ 不包含手机号等敏感信息）

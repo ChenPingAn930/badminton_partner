@@ -9,9 +9,11 @@ import com.badminton.service.user.domain.dto.MyBookingQueryDTO;
 import com.badminton.service.user.domain.vo.LoginVO;
 import com.badminton.service.user.domain.vo.MyBookingVO;
 import com.badminton.service.user.domain.vo.UserProfileVO;
+import com.badminton.service.user.entity.User;
 import com.badminton.service.user.service.UserAuthService;
 import com.badminton.service.user.service.UserProfileService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,8 +41,9 @@ public class UserController {
         log.info("用户登录");
         log.info("用户密码：{}", loginDTO.getPassword());
         log.info("用户账户：{}", loginDTO.getPhone());
-        log.info("用户验证码：{}", loginDTO.getCode());
-        LoginVO loginVO = userAuthService.login(loginDTO);
+        LoginVO loginVO = new LoginVO();
+        User loginUser = userAuthService.login(loginDTO);
+        BeanUtils.copyProperties(loginUser, loginVO);
         return Result.success("登录成功", loginVO);
     }
     

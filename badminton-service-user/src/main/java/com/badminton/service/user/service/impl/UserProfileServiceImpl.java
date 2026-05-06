@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -86,8 +87,14 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     /**
      * 更新用户信息
+     * 
+     * 缓存清除说明：
+     * - cacheNames: 要清除的缓存名称空间
+     * - key: 清除指定的key（可选）
+     * - allEntries: true表示清除该名称空间下的所有缓存
      */
     @Override
+    @CacheEvict(cacheNames = "user", allEntries = true)
     public Integer updateProfile(String token, UserUpdateDTO userUpdateDTO) {
         log.info("更新用户信息");
         

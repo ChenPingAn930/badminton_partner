@@ -6,6 +6,7 @@ import com.badminton.service.user.service.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,11 +21,13 @@ public class UserServiceImpl implements UserService {
 
     // 根据用户 Key 获取用户
     @Override
+    @Cacheable(cacheNames = "user", key = "'user:user:key:' + #userKey", unless = "#result == null")
     public User getUserByUserKey(String userKey) {
         if (userKey == null || userKey.isEmpty()) {
             return null;
         }
         
+        log.debug("查询数据库：getUserByUserKey, userKey: {}", userKey);
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(User::getUserKey, userKey);
         return userMapper.selectOne(wrapper);
