@@ -81,16 +81,6 @@ public class UserAuthServiceImpl implements UserAuthService {
         
         // 6. 返回 User 实体
         log.info("用户登录成功");
-        LoginVO loginVO = new LoginVO();
-        // ✅ 生成包含公开用户信息的 Token（不包含手机号等敏感信息）
-        String token = jwtUtil.generateTokenWithUserInfo(
-            user.getUserKey(),
-            user.getNickname(),
-            user.getAvatarUrl(),
-            user.getBadmintonLevel()
-        );
-        loginVO.setToken("Bearer " + token);
-        BeanUtils.copyProperties(user, loginVO);
         return user;
     }
 

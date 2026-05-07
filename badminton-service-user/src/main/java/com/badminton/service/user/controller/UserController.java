@@ -2,6 +2,7 @@ package com.badminton.service.user.controller;
 
 import com.badminton.common.core.result.PageResult;
 import com.badminton.common.core.result.Result;
+import com.badminton.common.security.jwt.JwtUtil;
 import com.badminton.service.user.domain.dto.UpdatePasswordDTO;
 import com.badminton.service.user.domain.dto.UserLoginDTO;
 import com.badminton.service.user.domain.dto.UserUpdateDTO;
@@ -24,8 +25,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/client/v1/user")
 public class UserController {
-    
 
+    @Autowired
+    private JwtUtil jwtUtil;
     @Autowired
     private UserAuthService userAuthService;
     
@@ -44,6 +46,14 @@ public class UserController {
         LoginVO loginVO = new LoginVO();
         User loginUser = userAuthService.login(loginDTO);
         BeanUtils.copyProperties(loginUser, loginVO);
+        // ✅ 生成包含公开用户信息的 Token（不包含手机号等敏感信息）
+        String token = jwtUtil.generateTokenWithUserInfo(
+                loginUser.getUserKey(),
+                loginUser.getNickname(),
+                loginUser.getAvatarUrl(),
+                loginUser.getBadmintonLevel()
+        );
+        loginVO.setToken("Bearer " + token);
         return Result.success("登录成功", loginVO);
     }
     

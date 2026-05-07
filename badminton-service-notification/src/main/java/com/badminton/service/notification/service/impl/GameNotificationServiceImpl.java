@@ -19,6 +19,7 @@ import com.badminton.common.core.domain.dto.UserOnlineStatusDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -120,6 +121,7 @@ public class GameNotificationServiceImpl implements GameNotificationService {
      * @param relatedId 关联业务ID（如约球ID）
      * @param relatedType 关联业务类型（如game_cancel）
      */
+    @Cacheable(cacheNames = "notificationCache", key = "#userId")
     public void pushNotification(Long userId, Integer type, String title, String content, Long relatedId, String relatedType) {
         // 步骤 1：校验参数（新手必加，避免空指针）
         if (userId == null || type == null || title == null || content == null) {

@@ -1,42 +1,19 @@
-server:
-  port: 8084
-
 spring:
-  application:
-    name: game-service
-  profiles:
-    include: jwt
-  cloud:
-    nacos:
-      discovery:
-        server-addr: 192.168.191.128:8848
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/badminton_game?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&allowMultiQueries=true
     username: root
     password: 123456
     type: com.alibaba.druid.pool.DruidDataSource
-  redis:
-    host: localhost
-    port: 6379
-    password:
-    database: 0
   rabbitmq:
-    host: 192.168.191.128  # RabbitMQ 服务器地址（虚拟机）
-    port: 5672             # RabbitMQ 端口
-    username: hmall        # 用户名
-    password: "123"        # 密码
-    virtual-host: dev     # 虚拟主机
-    # 生产者确认机制
     publisher-confirm-type: correlated
     publisher-returns: true
-    # 消费者配置
     listener:
       simple:
-        acknowledge-mode: manual  # 手动ACK
-        concurrency: 5            # 最小消费者数量
-        max-concurrency: 10       # 最大消费者数量
+        acknowledge-mode: manual
+        concurrency: 5
+        max-concurrency: 10
         retry:
-          enabled: true           # 开启重试
-          max-attempts: 3         # 最大重试次数
-          initial-interval: 1000  # 初始重试间隔(ms)
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
