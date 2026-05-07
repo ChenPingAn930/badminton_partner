@@ -200,7 +200,21 @@ public class OrderCreateServiceImpl implements OrderCreateService {
             }
         }
         log.info("锁单创建成功，锁单 ID: {}, 订单号：{}", lock.getId(), lock.getOrderNo());
-        // 4. 构建响应 VO
+        
+        // 4. 清除场地可用性缓存（通过 Feign 调用 Court 服务）
+        try {
+            courtFeignClient.clearAvailabilityCache(
+                createOrderDTO.getCourtId(),
+                createOrderDTO.getBookingDate()
+            );
+            log.info("已清除场地可用性缓存，courtId={}, date={}", 
+                createOrderDTO.getCourtId(), createOrderDTO.getBookingDate());
+        } catch (Exception e) {
+            // 缓存清除失败不影响订单创建，只记录日志
+            log.error("清除场地可用性缓存失败，但不影响订单创建", e);
+        }
+        
+        // 5. 构建响应 VO
         CreateOrderResponseVO responseVO = new CreateOrderResponseVO();
         responseVO.setOrderNo(lock.getOrderNo());
         responseVO.setTotalPrice(lock.getTotalPrice().doubleValue());

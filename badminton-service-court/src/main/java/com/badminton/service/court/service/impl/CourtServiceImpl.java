@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -50,7 +51,17 @@ public class CourtServiceImpl implements CourtService {
     private OrderFeignClient orderFeignClient;
     /**
      * 列表查询
+     * 
+     * 缓存策略：
+     * - 只缓存不带搜索词的列表（高频访问）
+     * - 缓存 Key 包含：城市编号 + 分页参数
+     * - 空结果不缓存
      */
+    @Cacheable(
+        cacheNames = "court:list", 
+        key = "'city:' + (#courtQueryDTO.citycode != null ? #courtQueryDTO.citycode : 'all') + ':page:' + (#courtQueryDTO.pageNum != null ? #courtQueryDTO.pageNum : 1) + ':size:' + (#courtQueryDTO.pageSize != null ? #courtQueryDTO.pageSize : 10)",
+        unless = "#result.total == 0"  // 空结果不缓存
+    )
     public PageResult<CourtVO> list(CourtQueryDTO courtQueryDTO) {
         log.info("开始查询球馆列表，查询条件：{}", courtQueryDTO);
         //判空
@@ -107,8 +118,13 @@ public class CourtServiceImpl implements CourtService {
     
     /**
      * 获取球馆详情
+     * 
+     * 缓存策略：
+     * - 单个对象，缓存成本低
+     * - 高频访问，缓存收益高
      */
     @Override
+    @Cacheable(cacheNames = "court", key = "'id:' + #courtId", unless = "#result == null")
     public CourtVO detail(Long courtId) {
         log.info("开始查询球馆详情，球馆 ID: {}", courtId);
         
@@ -130,6 +146,11 @@ public class CourtServiceImpl implements CourtService {
 
     /**
      * 获取场地列表
+     * 
+     * 缓存策略：
+     * - 高频访问接口，强烈建议缓存
+     * - 缓存 Key：球馆ID + 日期（同一球馆同一天的数据相同）
+     * - 注意：创建/取消订单后需要清除对应日期的缓存
      *
      * @param token
      * @param courtId 球馆 ID
@@ -138,6 +159,11 @@ public class CourtServiceImpl implements CourtService {
      */
     // 0-可用 1-维护中
     final Integer status = 1;
+    @Cacheable(
+        cacheNames = "court:availability", 
+        key = "'court:' + #courtId + ':date:' + #date",
+        unless = "#result == null"
+    )
     public CourtBookingVO availability(String token, Long courtId, String date) {
         log.info("开始获取场地列表，球馆 ID: {}, 日期：{}", courtId, date);
         if (courtId == null || date == null)

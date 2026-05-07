@@ -21,7 +21,7 @@ public class UserServiceImpl implements UserService {
 
     // 根据用户 Key 获取用户
     @Override
-    @Cacheable(cacheNames = "user", key = "'user:user:key:' + #userKey", unless = "#result == null")
+    @Cacheable(cacheNames = "user", key = "'key:' + #userKey", unless = "#result == null")
     public User getUserByUserKey(String userKey) {
         if (userKey == null || userKey.isEmpty()) {
             return null;
@@ -35,6 +35,7 @@ public class UserServiceImpl implements UserService {
 
     // 根据用户 ID 获取用户
     @Override
+    @Cacheable(cacheNames = "user", key = "'id:' + #userId", unless = "#result == null")
     public User getUserById(Long userId) {
         if (userId == null) {
             return null;

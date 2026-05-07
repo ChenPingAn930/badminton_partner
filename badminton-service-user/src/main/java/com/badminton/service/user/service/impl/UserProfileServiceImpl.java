@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -63,12 +64,17 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     /**
      * 获取用户信息
+     * 
+     * 缓存说明：
+     * - getProfile 是高频接口，强烈建议缓存
+     * - 缓存 key 使用 userId，与 UserService 保持一致
+     * - 用户修改信息时会自动清除缓存（通过 @CacheEvict）
      */
     @Override
     public UserProfileVO getProfile(String token) {
         log.info("获取用户信息");
         
-        // ✅ 从 UserContext 获取用户信息
+        // ✅ 从 UserContext 获取用户信息（内部已使用缓存）
         UserDTO user = userQueryUtil.getCurrentUser();
         log.info("从上下文获取用户信息：userKey={}, userId={}", user.getUserKey(), user.getId());
         
@@ -139,7 +145,10 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     /**
      * 修改密码
+     * 
+     * 注意：修改密码后应该清除用户缓存，确保下次获取最新数据
      */
+    @CacheEvict(cacheNames = "user", allEntries = true)
     public Integer updatePassword(String token, UpdatePasswordDTO updatePasswordDTO) {
         log.info("修改密码");
         //1.判断新旧密码是否一致

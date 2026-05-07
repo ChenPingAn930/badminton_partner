@@ -5,6 +5,8 @@ import com.badminton.common.core.dto.CourtDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * 场馆服务 Feign 客户端
@@ -34,4 +36,16 @@ public interface CourtFeignClient {
      */
     @GetMapping("/court-court/by-id/{courtCourtId}")
     CourtCourtDTO getCourtCourtById(@PathVariable("courtCourtId") Long courtCourtId);
+    
+    /**
+     * 清除场地可用性缓存
+     * 
+     * @param courtId 球馆ID
+     * @param date 日期
+     */
+    @PostMapping("/cache/availability/clear")
+    void clearAvailabilityCache(
+        @RequestParam("courtId") Long courtId,
+        @RequestParam("date") String date
+    );
 }

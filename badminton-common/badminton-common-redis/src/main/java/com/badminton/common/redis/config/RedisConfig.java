@@ -6,14 +6,20 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.cache.RedisCacheConfiguration;
+import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
+
+import java.time.Duration;
 
 /**
  * Redis配置
@@ -63,6 +69,28 @@ public class RedisConfig implements CachingConfigurer {
         
         serializer.setObjectMapper(objectMapper);
         return serializer;
+    }
+    
+    /**
+     * 配置 Spring Cache 使用 JSON 序列化
+     * 这样 @Cacheable 注解缓存的对象不需要实现 Serializable 接口
+     */
+    @Bean
+    public CacheManager cacheManager(RedisConnectionFactory factory) {
+        // 使用与 RedisTemplate 相同的 JSON 序列化器
+        Jackson2JsonRedisSerializer<Object> jacksonSerializer = createJacksonSerializer();
+        StringRedisSerializer stringSerializer = new StringRedisSerializer();
+        
+        // 配置缓存的序列化方式
+        RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
+            .entryTtl(Duration.ofMinutes(30))  // 默认过期时间 30 分钟
+            .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(stringSerializer))
+            .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(jacksonSerializer))
+            .disableCachingNullValues();  // 不缓存 null 值
+        
+        return RedisCacheManager.builder(factory)
+            .cacheDefaults(config)
+            .build();
     }
     
 }

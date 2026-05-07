@@ -26,6 +26,7 @@ public interface UserProfileService {
      * @param userUpdateDTO 用户更新信息
      * @return 更新结果
      */
+
     Integer updateProfile(String token, UserUpdateDTO userUpdateDTO);
 
 

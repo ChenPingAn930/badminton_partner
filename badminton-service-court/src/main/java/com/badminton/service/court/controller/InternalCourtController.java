@@ -9,9 +9,12 @@ import com.badminton.service.court.mapper.CourtMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -71,5 +74,20 @@ public class InternalCourtController {
         BeanUtils.copyProperties(courtCourt, courtCourtDTO);
         
         return courtCourtDTO;
+    }
+    
+    /**
+     * 清除场地可用性缓存（供 Order 服务调用）
+     * 
+     * @param courtId 球馆ID
+     * @param date 日期
+     */
+    @PostMapping("/cache/availability/clear")
+    @CacheEvict(cacheNames = "court:availability", key = "'court:' + #courtId + ':date:' + #date")
+    public void clearAvailabilityCache(
+        @RequestParam("courtId") Long courtId,
+        @RequestParam("date") String date
+    ) {
+        log.info("清除场地可用性缓存，courtId={}, date={}", courtId, date);
     }
 }

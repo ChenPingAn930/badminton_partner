@@ -72,7 +72,7 @@ public class UserAuthServiceImpl implements UserAuthService {
         
         // 5. 登录成功后手动缓存 User 实体
         try {
-            String cacheKey = "user:user:id:" + user.getId();
+            String cacheKey = "id:" + user.getId();
             redisTemplate.opsForValue().set(cacheKey, user, 30, TimeUnit.MINUTES);
             log.info("用户缓存成功，userId: {}", user.getId());
         } catch (Exception e) {
@@ -131,7 +131,7 @@ public class UserAuthServiceImpl implements UserAuthService {
         
         // 4. 注册成功后手动缓存 User 实体
         try {
-            String cacheKey = "user:user:id:" + user.getId();
+            String cacheKey = "id:" + user.getId();
             redisTemplate.opsForValue().set(cacheKey, user, 30, TimeUnit.MINUTES);
             log.info("新用户缓存成功，userId: {}", user.getId());
         } catch (Exception e) {
