@@ -1,0 +1,21 @@
+spring:
+  # Spring AI 配置（阿里云百炼平台使用OpenAI兼容接口）
+  ai:
+    openai:
+      # 阿里云百炼平台的API密钥（需要在Nacos配置中心配置）
+      api-key: ${DASHSCOPE_API_KEY:sk-117936cbeb924f869c2bc08a0e6fe89f}
+      # 阿里云百炼平台的Base URL（注意：不要包含 /v1，Spring AI 会自动添加）
+      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      chat:
+        options:
+          # 使用的模型，阿里云百炼支持的模型：qwen-plus, qwen-max, qwen-turbo, qwen-long
+          model: qwen3.6-plus
+
+# 日志配置（用于调试 AI 调用）
+logging:
+  level:
+    root: INFO
+    org.springframework.ai.openai: DEBUG
+    org.springframework.ai.chat.client: DEBUG
+    org.springframework.web.client.RestClient: DEBUG
+    org.springframework.web.client.RestTemplate: DEBUG

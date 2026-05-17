@@ -9,10 +9,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SpringAiConfig {
     
-//    @Bean
-//    public ChatClient polishClient(ChatModel chatModel) {
-//        return ChatClient.builder(chatModel)
-//                .defaultSystem(PolishSystem.Polish_SYSTEM)
-//                .build();
-//    }
+    @Bean
+    public ChatClient polishClient(ChatModel chatModel) {
+        return ChatClient.builder(chatModel)
+                .defaultSystem(PolishSystem.Polish_SYSTEM)
+                .build();
+    }
 }
