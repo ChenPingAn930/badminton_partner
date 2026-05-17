@@ -10,6 +10,10 @@ spring:
         options:
           # 使用的模型，阿里云百炼支持的模型：qwen-plus, qwen-max, qwen-turbo, qwen-long
           model: qwen3.6-plus
+          # 关闭深度思考
+          enable_search: false
+          enable_thinking: false
+          incremental_output: true
 
 # 日志配置（用于调试 AI 调用）
 logging:

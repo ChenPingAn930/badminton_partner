@@ -52,6 +52,14 @@ spring:
             - Path=/client/v1/file/**
           filters:
             - StripPrefix=0
+        
+        # AI 服务路由
+        - id: platform-ai-service
+          uri: lb://platform-ai-service
+          predicates:
+            - Path=/client/AI/**
+          filters:
+            - StripPrefix=0
       
         # WebSocket 路由（必须放在最后，避免与其他路由冲突）
         - id: websocket-route
