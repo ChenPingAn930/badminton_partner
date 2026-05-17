@@ -10,7 +10,7 @@ RUN apk add --no-cache tzdata && \
     echo "Asia/Shanghai" > /etc/timezone
 
 # 复制 Maven 构建好的 jar 包到容器中
-COPY target/badminton-service-user-1.0.0.jar app.jar
+COPY badminton-service-user-1.0.0.jar app.jar
 
 # 暴露服务端口（用户服务默认 8086）
 EXPOSE 8086

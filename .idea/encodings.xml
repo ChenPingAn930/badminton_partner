@@ -21,6 +21,8 @@
     <file url="file://$PROJECT_DIR$/badminton-common/badminton-common-security/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/badminton-gateway/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/badminton-gateway/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/badminton-service-PlatformAi/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/badminton-service-PlatformAi/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/badminton-service-court/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/badminton-service-court/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/badminton-service-game/src/main/java" charset="UTF-8" />

@@ -13,6 +13,7 @@
         <module name="badminton-service-user" />
         <module name="badminton-common-database" />
         <module name="badminton-service-game" />
+        <module name="badminton-service-PlatformAi" />
         <module name="badminton-service-notification" />
         <module name="badminton-service-order" />
         <module name="badminton-common-core" />
@@ -24,5 +25,10 @@
     <bytecodeTargetLevel>
       <module name="badminton-api" target="17" />
     </bytecodeTargetLevel>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="badminton-service-PlatformAi" options="-parameters" />
+    </option>
   </component>
 </project>

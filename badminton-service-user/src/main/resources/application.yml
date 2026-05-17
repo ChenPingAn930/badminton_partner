@@ -12,3 +12,10 @@ spring:
       key-prefix: "user:"
       use-key-prefix: true
       cache-null-values: false
+
+# 日志配置
+logging:
+  level:
+    com.alibaba.nacos.client.config: DEBUG
+    com.alibaba.cloud.nacos: DEBUG
+    org.springframework.boot.context.config: DEBUG

@@ -6,7 +6,7 @@ RUN apk add --no-cache tzdata && \
     cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && \
     echo "Asia/Shanghai" > /etc/timezone
 
-COPY target/badminton-gateway-1.0.0.jar app.jar
+COPY badminton-gateway-1.0.0.jar app.jar
 
 EXPOSE 8080
 
