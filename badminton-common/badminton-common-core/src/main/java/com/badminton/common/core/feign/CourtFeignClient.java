@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 
  * CourtDTO court = courtFeignClient.getCourtById(courtId);
  */
-@FeignClient(name = "court-service", path = "/internal/court")
+@FeignClient(name = "court-service", path = "/internal/court", contextId = "courtFeignClient")
 public interface CourtFeignClient {
     
     /**

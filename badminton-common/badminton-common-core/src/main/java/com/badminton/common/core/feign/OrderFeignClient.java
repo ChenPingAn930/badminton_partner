@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 
  * PageResult<MyBookingDTO> result = orderFeignClient.getMyBookings(userId, pageNum, pageSize, status);
  */
-@FeignClient(name = "order-service", path = "/internal/order")
+@FeignClient(name = "order-service", path = "/internal/order", contextId = "orderFeignClient")
 public interface OrderFeignClient {
     
     /**

@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 /**
  * 通知服务 Feign 客户端
  */
-@FeignClient(name = "notification-service", path = "/internal/notification")
+@FeignClient(name = "notification-service", path = "/internal/notification", contextId = "gameNotificationFeignClient")
 public interface GameNotificationFeignClient {
     
     /**

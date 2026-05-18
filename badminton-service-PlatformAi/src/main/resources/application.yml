@@ -1,19 +1,41 @@
 spring:
+  main:
+    # 允许Bean定义覆盖（解决Feign Client重复注册问题）
+    allow-bean-definition-overriding: true
+  
+  # ========================================
+  # 数据库配置（用于持久化聊天消息）
+  # ========================================
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/badminton-platformai?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: ${DB_PASSWORD}  # 生产环境建议从Nacos或环境变量获取
+  
   # Spring AI 配置（阿里云百炼平台使用OpenAI兼容接口）
   ai:
     openai:
-      # 阿里云百炼平台的API密钥（需要在Nacos配置中心配置）
-      api-key: ${DASHSCOPE_API_KEY:sk-117936cbeb924f869c2bc08a0e6fe89f}
-      # 阿里云百炼平台的Base URL（注意：不要包含 /v1，Spring AI 会自动添加）
+      # API密钥（生产环境建议从Nacos配置中心获取）
+      api-key: ${DASHSCOPE_API_KEY}
+      # Base URL（注意：不要包含 /v1，Spring AI 会自动添加）
       base-url: https://dashscope.aliyuncs.com/compatible-mode
       chat:
         options:
-          # 使用的模型，阿里云百炼支持的模型：qwen-plus, qwen-max, qwen-turbo, qwen-long
+          # 使用的模型：qwen-plus, qwen-max, qwen-turbo, qwen-long
           model: qwen3.6-plus
-          # 关闭深度思考
-          enable_search: false
-          enable_thinking: false
-          incremental_output: true
+          # 功能开关
+          enable_search: false      # 关闭联网搜索
+          enable_thinking: false    # 关闭深度思考
+          incremental_output: true  # 启用增量输出
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true  # 驼峰命名转换
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 开发环境打印SQL
+  global-config:
+    db-config:
+      id-type: auto  # 主键自增
 
 # 日志配置（用于调试 AI 调用）
 logging:

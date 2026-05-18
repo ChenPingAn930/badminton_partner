@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
  * 
  * User user = userFeignClient.getUserByUserKey(userKey);
  */
-@FeignClient(name = "user-service", path = "/internal/user")
+@FeignClient(name = "user-service", path = "/internal/user", contextId = "userFeignClient")
 public interface UserFeignClient {
     
     /**
