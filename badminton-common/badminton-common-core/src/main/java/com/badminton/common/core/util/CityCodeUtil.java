@@ -247,5 +247,35 @@ public class CityCodeUtil {
         log.warn("未找到城市编号 {} 对应的行政区划信息", cityCode);
         return null;
     }
+
+    /**
+     * 根据城市/区县名称获取城市编号
+     * 支持模糊匹配，例如输入“涪陵”可匹配到“涪陵区”的编码
+     *
+     * @param name 城市或区县名称
+     * @return 城市编号，如果未找到则返回 null
+     */
+    public String getCityCodeByName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            return null;
+        }
+        String target = name.trim();
+        // 优先精确匹配
+        for (Map.Entry<String, RegionInfo> entry : CITY_CODE_MAP.entrySet()) {
+            RegionInfo info = entry.getValue();
+            if (target.equals(info.getCity()) || target.equals(info.getDistrict())) {
+                return entry.getKey();
+            }
+        }
+        // 其次模糊匹配
+        for (Map.Entry<String, RegionInfo> entry : CITY_CODE_MAP.entrySet()) {
+            RegionInfo info = entry.getValue();
+            if (info.getCity().contains(target) || info.getDistrict().contains(target)) {
+                return entry.getKey();
+            }
+        }
+        log.warn("未找到名称包含 '{}' 的城市编号", target);
+        return null;
+    }
     
 }

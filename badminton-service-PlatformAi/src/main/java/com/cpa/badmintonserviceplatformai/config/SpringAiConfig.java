@@ -1,5 +1,6 @@
 package com.cpa.badmintonserviceplatformai.config;
 
+import com.cpa.badmintonserviceplatformai.Constant.AIsearchSystem;
 import com.cpa.badmintonserviceplatformai.Constant.AiServiceSystem;
 import com.cpa.badmintonserviceplatformai.Constant.PolishSystem;
 import com.cpa.badmintonserviceplatformai.tools.CourtTools;
@@ -33,6 +34,18 @@ public class SpringAiConfig {
         return ChatClient.builder(chatModel)
                 .defaultSystem(AiServiceSystem.AI_SERVICE_SYSTEM) // 使用智能客服提示词
                 .defaultAdvisors(new MessageChatMemoryAdvisor(databaseChatMemory)) // 使用数据库持久化
+                .defaultTools(courtTools, gameTools) // 注册工具
+                .build();
+    }
+
+    /**
+     * 智能搜索客户端（使用数据库持久化的聊天记忆）
+     */
+    @Bean
+    public ChatClient AIsearchClient(ChatModel chatModel, DatabaseChatMemory databaseChatMemory,
+                                      CourtTools courtTools, GameTools gameTools) {
+        return ChatClient.builder(chatModel)
+                .defaultSystem(AIsearchSystem.SEARCH_POST_QUERY_PROMPT) // 使用智能客服提示词
                 .defaultTools(courtTools, gameTools) // 注册工具
                 .build();
     }

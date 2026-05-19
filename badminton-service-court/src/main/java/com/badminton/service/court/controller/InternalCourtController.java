@@ -1,5 +1,6 @@
 package com.badminton.service.court.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.badminton.common.core.dto.CourtCourtDTO;
 import com.badminton.common.core.dto.CourtDTO;
 import com.badminton.service.court.entity.Court;
@@ -74,6 +75,42 @@ public class InternalCourtController {
         BeanUtils.copyProperties(courtCourt, courtCourtDTO);
         
         return courtCourtDTO;
+    }
+    
+    /**
+     * 搜索球馆（支持名称模糊查询和城市编号筛选）
+     * 
+     * @param name 球馆名称（可选，模糊匹配）
+     * @param cityCode 城市编号（可选，精确匹配）
+     * @return 球馆列表
+     */
+    @GetMapping("/search")
+    public java.util.List<CourtDTO> searchCourts(
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "cityCode", required = false) String cityCode) {
+        log.info("Feign调用：搜索球馆，name={}, cityCode={}", name, cityCode);
+        
+        LambdaQueryWrapper<Court> wrapper = new LambdaQueryWrapper<>();
+        if (name != null && !name.trim().isEmpty()) {
+            wrapper.like(Court::getName, name);
+        }
+        if (cityCode != null && !cityCode.trim().isEmpty()) {
+            wrapper.eq(Court::getCityCode, cityCode);
+        }
+        
+        // 如果两个参数都为空，返回空列表
+        if ((name == null || name.trim().isEmpty()) && (cityCode == null || cityCode.trim().isEmpty())) {
+            return java.util.Collections.emptyList();
+        }
+        
+        wrapper.eq(Court::getStatus, 1); // 只查询正常状态的球馆
+        
+        java.util.List<Court> courts = courtMapper.selectList(wrapper);
+        return courts.stream().map(court -> {
+            CourtDTO dto = new CourtDTO();
+            BeanUtils.copyProperties(court, dto);
+            return dto;
+        }).collect(java.util.stream.Collectors.toList());
     }
     
     /**

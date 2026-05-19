@@ -2,13 +2,16 @@ package com.cpa.badmintonserviceplatformai.controller;
 
 import com.badminton.common.core.dto.UserDTO;
 import com.badminton.common.core.result.Result;
+import com.cpa.badmintonserviceplatformai.domain.dto.AiSearchPostRequestDTO;
 import com.cpa.badmintonserviceplatformai.domain.dto.AiServiceRequestDTO;
+import com.cpa.badmintonserviceplatformai.domain.vo.AiSearchPostResponseVO;
 import com.cpa.badmintonserviceplatformai.domain.vo.AiServiceResponseVO;
 import com.cpa.badmintonserviceplatformai.domain.vo.ChatMessageDetailVO;
 import com.cpa.badmintonserviceplatformai.domain.vo.ChatSessionVO;
 import com.cpa.badmintonserviceplatformai.domain.vo.TextPolishResponseVO;
 import com.cpa.badmintonserviceplatformai.entity.ChatMessage;
 import com.cpa.badmintonserviceplatformai.feign.UserFeignClient;
+import com.cpa.badmintonserviceplatformai.service.AiSearchPostService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +42,8 @@ public class PlatformAiController {
     private final UserFeignClient userFeignClient;
     
     private final com.cpa.badmintonserviceplatformai.service.ChatMessageService chatMessageService;
+    
+    private final AiSearchPostService aiSearchPostService;
 
     /**
      * 文本润色接口
@@ -226,5 +231,28 @@ public class PlatformAiController {
         }
         
         return userId;
+    }
+    
+    /**
+     * AI搜索帖子接口
+     * 接口路径：POST /client/AI/search-posts
+     */
+    @PostMapping("/search-posts")
+    public Result<AiSearchPostResponseVO> searchPosts(
+            @RequestBody AiSearchPostRequestDTO request,
+            HttpServletRequest httpRequest) {
+        log.info("AI搜索帖子请求，query={}", request.getQuery());
+        try {
+            Long userId = getUserIdFromRequest(httpRequest);
+            if (userId == null) {
+                return Result.error("用户未登录");
+            }
+            // 直接调用服务层，利用 Spring AI 的工具调用能力完成搜索
+            AiSearchPostResponseVO responseVO = aiSearchPostService.searchPosts(request.getQuery());
+            return Result.success(responseVO);
+        } catch (Exception e) {
+            log.error("AI搜索帖子失败: {}", e.getMessage(), e);
+            return Result.error("AI搜索失败: " + e.getMessage());
+        }
     }
 }

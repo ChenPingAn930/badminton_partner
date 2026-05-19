@@ -7,6 +7,7 @@ import com.badminton.common.core.result.PageResult;
 import com.badminton.common.core.result.Result;
 import com.cpa.badmintonserviceplatformai.feign.GameFeignClient;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,7 +83,9 @@ public class GameTools {
             response.put("total", pageResult.getTotal());
             response.put("games", simplifiedGames);
             
-            return response.toString();
+            // 使用 ObjectMapper 将对象转换为标准的 JSON 字符串
+            ObjectMapper mapper = new ObjectMapper();
+            return mapper.writeValueAsString(response);
         } catch (Exception e) {
             log.error("查询约球列表失败", e);
             return "{\"error\": \"查询失败: " + e.getMessage() + "\"}";

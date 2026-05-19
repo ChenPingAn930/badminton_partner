@@ -2,6 +2,7 @@ package com.cpa.badmintonserviceplatformai.tools;
 
 import com.badminton.common.core.dto.CourtCourtDTO;
 import com.badminton.common.core.dto.CourtDTO;
+import com.badminton.common.core.util.CityCodeUtil;
 import com.cpa.badmintonserviceplatformai.feign.CourtFeignClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 球馆相关工具类
@@ -23,6 +25,63 @@ public class CourtTools {
     
     @Autowired
     private CourtFeignClient courtFeignClient;
+
+    @Autowired
+    private CityCodeUtil cityCodeUtil;
+    
+    /**
+     * 搜索球馆
+     *
+     * @param name 球馆名称（可选，模糊查询）
+     * @param cityName 城市或区县名称（可选，后端会自动转换为城市编号）
+     * @return 球馆列表的JSON字符串
+     */
+    @Tool(description = "根据球馆名称或城市搜索球馆信息。如果只传名称则按名称搜索，如果只传城市则按城市搜索，同时传入则取交集。")
+    public String searchCourts(String name, String cityName) {
+        try {
+            log.info("AI工具调用：搜索球馆，name={}, cityName={}", name, cityName);
+
+            // 参数校验
+            if ((name == null || name.trim().isEmpty()) && (cityName == null || cityName.trim().isEmpty())) {
+                return "{\"error\": \"请至少提供球馆名称或城市名称\"}";
+            }
+
+            String cityCode = null;
+            if (cityName != null && !cityName.trim().isEmpty()) {
+                cityCode = cityCodeUtil.getCityCodeByName(cityName);
+                if (cityCode == null) {
+                    return "{\"message\": \"未找到城市 '" + cityName + "' 对应的编码，请尝试其他城市名称\"}";
+                }
+            }
+
+            List<CourtDTO> courts = courtFeignClient.searchCourts(
+                    (name != null && !name.trim().isEmpty()) ? name : null,
+                    cityCode
+            );
+
+            if (courts == null || courts.isEmpty()) {
+                return "{\"message\": \"未找到相关球馆\"}";
+            }
+
+            // 简化返回数据
+            List<Map<String, Object>> result = courts.stream().map(court -> {
+                Map<String, Object> info = new HashMap<>();
+                info.put("id", court.getId());
+                info.put("name", court.getName());
+                info.put("address", court.getAddress());
+                info.put("city", court.getCity());
+                info.put("district", court.getDistrict());
+                info.put("pricePerHour", court.getPricePerHour());
+                info.put("businessHours", court.getBusinessHours());
+                return info;
+            }).collect(Collectors.toList());
+
+            return result.toString();
+        } catch (Exception e) {
+            log.error("搜索球馆失败", e);
+            return "{\"error\": \"查询失败: " + e.getMessage() + "\"}";
+        }
+    }
     
     /**
      * 查询球馆详情

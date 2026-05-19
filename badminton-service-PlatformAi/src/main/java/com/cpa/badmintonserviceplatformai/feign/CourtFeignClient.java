@@ -5,6 +5,9 @@ import com.badminton.common.core.dto.CourtDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
 
 /**
  * 场馆服务 Feign 客户端（Spring Boot 3.x 版本）
@@ -30,4 +33,16 @@ public interface CourtFeignClient {
      */
     @GetMapping("/court-court/by-id/{courtCourtId}")
     CourtCourtDTO getCourtCourtById(@PathVariable("courtCourtId") Long courtCourtId);
+
+    /**
+     * 搜索球馆（支持名称模糊查询和城市编号筛选）
+     *
+     * @param name 球馆名称（可选，模糊匹配）
+     * @param cityCode 城市编号（可选，精确匹配）
+     * @return 球馆列表
+     */
+    @GetMapping("/search")
+    List<CourtDTO> searchCourts(
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "cityCode", required = false) String cityCode);
 }

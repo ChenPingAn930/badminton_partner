@@ -15,7 +15,7 @@
 
 ## 📖 项目简介
 
-**约球搭子平台**是一个面向羽毛球爱好者的**约球社交 + 场馆预约**O2O 平台后端项目。项目采用 Spring Cloud 微服务架构，实现了用户管理、约球发布与加入、场馆查询与预订、订单管理、实时通知等核心功能。
+**约球搭子平台**是一个面向羽毛球爱好者的**约球社交 + 场馆预约 + AI智能服务**O2O 平台后端项目。项目采用 Spring Cloud 微服务架构，实现了用户管理、约球发布与加入、场馆查询与预订、订单管理、实时通知、AI智能客服等核心功能。
 
 > **项目定位**：纯用户端（C 端）微服务后端系统，已完成核心业务逻辑开发
 
@@ -26,6 +26,7 @@
 - 🏟️ **场馆预约**：球馆查询、场地可用性查看、场地预订
 - 📝 **订单管理**：创建订单、锁单机制、订单查询
 - 🔔 **消息通知**：WebSocket 实时推送、离线消息存储、已读未读管理
+- 🤖 **AI智能服务**：智能客服对话、文本润色、会话管理、历史记录查询
 
 ## 🛠️ 技术栈
 
@@ -36,6 +37,7 @@
 - **ORM 框架**：MyBatis-Plus 3.5.x（使用 XML 映射）
 - **构建工具**：Maven 3.6+（多模块管理）
 - **数据库**：MySQL 8.0
+- **AI 框架**：Spring AI（集成阿里云百炼平台）
 
 ### 微服务组件
 - **服务注册发现**：Nacos Discovery
@@ -218,6 +220,26 @@ File Service (集成在User Service)   │
 
 ---
 
+#### 7️⃣ **badminton-service-PlatformAi** - AI智能服务
+**职责**：AI对话、文本润色、会话管理
+**已实现的 Controller**：
+
+| Controller | 路径前缀 | 功能描述 |
+|-----------|---------|---------|
+| [`PlatformAiController`](badminton-service-PlatformAi/src/main/java/com/cpa/badmintonserviceplatformai/controller/PlatformAiController.java) | `/client/AI` | AI智能客服、文本润色、聊天列表、历史记录 |
+
+**端口**：8087
+**数据库**：badminton-platformai
+**AI模型**：阿里云百炼平台 qwen3.6-plus
+
+**核心功能**：
+- 🤖 **智能客服**：基于Spring AI的对话系统，支持多轮对话和上下文记忆
+- ✍️ **文本润色**：帮助用户优化约球邀请文本
+- 💬 **会话管理**：聊天会话列表、历史记录查询
+- 🔒 **用户隔离**：ThreadLocal实现用户上下文传递，确保数据安全
+
+---
+
 ### 公共模块详解
 
 #### badminton-common-core
@@ -310,6 +332,7 @@ service-user   service-game   service-notification
 - `badminton_order` - 订单服务数据库
 - `badminton_game` - 约球服务数据库
 - `badminton_notification` - 通知服务数据库
+- `badminton-platformai` - AI服务数据库
 
 **各数据库核心表**：
 
@@ -337,6 +360,9 @@ service-user   service-game   service-notification
 - `messages` - 消息表
 - `notifications` - 通知表
 
+**platformai_db**：
+- `chat_message` - 聊天消息表（存储用户与AI的对话记录）
+
 ### 3. 配置修改
 
 每个微服务都有独立的 `application.yml` 配置文件，当前配置指向远程服务器（192.168.191.128）。如需本地运行，需要修改以下配置：
@@ -361,6 +387,10 @@ service-user   service-game   service-notification
    - 必须保持一致
    - 当前值：`badminton-platform-secret-key-2026-for-jwt-token-generation-and-validation`
 
+5. **AI API 密钥**（platform-ai-service）：
+   - 配置环境变量 `DASHSCOPE_API_KEY`
+   - 或使用 Nacos 配置中心管理
+
 **注意**：生产环境请修改所有默认密码和密钥！
 
 ### 4. 启动项目
@@ -381,6 +411,7 @@ service-user   service-game   service-notification
    - `OrderServiceApplication` (端口 8083)
    - `GameServiceApplication` (端口 8084)
    - `NotificationServiceApplication` (端口 8085)
+   - `PlatformAiServiceApplication` (端口 8087)
 
 **或者使用 Maven 命令启动**：
 ```bash
@@ -452,6 +483,7 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 - ✅ MinIO 分布式文件存储
 - ✅ 离线消息持久化
 - ✅ 详细的日志记录
+- ✅ AI 智能客服集成（Spring AI + 阿里云百炼）
 
 ---
 
@@ -505,6 +537,16 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 - [x] 评论列表查询
 - [ ] 回复评论（预留）
 - [ ] 评论点赞（预留）
+
+### ✅ AI 智能服务模块
+- [x] AI 智能客服对话（支持多轮对话）
+- [x] 文本润色功能
+- [x] 聊天会话列表查询
+- [x] 聊天记录详情查询
+- [x] 用户会话隔离
+- [x] 对话历史持久化
+- [ ] 流式输出（SSE）
+- [ ] 自定义 AI 角色设定
 
 ### ❌ 未实现功能
 - [ ] 验证码发送（需接入第三方服务）
@@ -574,6 +616,7 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 9. 💡 **建议使用若依代码生成器生成基础 CRUD 代码**（可选）
 10. 🔧 **启动前请确保 MySQL 已启动并正确配置**
 11. 📝 **首次运行需先执行 SQL 脚本初始化数据库**
+12. 🤖 **AI 服务需要配置阿里云百炼平台 API Key**（环境变量 `DASHSCOPE_API_KEY`）
 
 ### 部署相关
 
@@ -612,5 +655,5 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 
 ---
 
-*文档版本：v2.0*  
-*最后更新：2026-03-23*
+*文档版本：v2.1*  
+*最后更新：2026-05-18*
