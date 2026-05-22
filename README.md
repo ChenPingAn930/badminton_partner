@@ -31,13 +31,13 @@
 ## 🛠️ 技术栈
 
 ### 核心技术
-- **基础框架**：Spring Boot 2.7.x
-- **微服务框架**：Spring Cloud 2021.0.8
-- **微服务组件**：Spring Cloud Alibaba 2021.0.5.0
+- **基础框架**：Spring Boot 3.4.3
+- **微服务框架**：Spring Cloud 2024.0.0
+- **微服务组件**：Spring Cloud Alibaba 2023.0.1.0
 - **ORM 框架**：MyBatis-Plus 3.5.x（使用 XML 映射）
 - **构建工具**：Maven 3.6+（多模块管理）
 - **数据库**：MySQL 8.0
-- **AI 框架**：Spring AI（集成阿里云百炼平台）
+- **AI 框架**：Spring AI 1.0.0-M6（集成阿里云百炼平台）
 
 ### 微服务组件
 - **服务注册发现**：Nacos Discovery
@@ -50,6 +50,7 @@
 - **缓存**：Redis
 - **消息队列**：RabbitMQ
 - **对象存储**：MinIO
+- **服务注册与配置**：Nacos 2.x
 
 ### 安全与认证
 - **JWT 认证**：io.jsonwebtoken/jjwt 0.11.5
@@ -221,12 +222,12 @@ File Service (集成在User Service)   │
 ---
 
 #### 7️⃣ **badminton-service-PlatformAi** - AI智能服务
-**职责**：AI对话、文本润色、会话管理
+**职责**：AI对话、文本润色、会话管理、智能搜索
 **已实现的 Controller**：
 
 | Controller | 路径前缀 | 功能描述 |
 |-----------|---------|---------|
-| [`PlatformAiController`](badminton-service-PlatformAi/src/main/java/com/cpa/badmintonserviceplatformai/controller/PlatformAiController.java) | `/client/AI` | AI智能客服、文本润色、聊天列表、历史记录 |
+| [`PlatformAiController`](badminton-service-PlatformAi/src/main/java/com/cpa/badmintonserviceplatformai/controller/PlatformAiController.java) | `/client/AI` | AI智能客服、文本润色、聊天列表、历史记录、AI搜索帖子 |
 
 **端口**：8087
 **数据库**：badminton-platformai
@@ -237,6 +238,15 @@ File Service (集成在User Service)   │
 - ✍️ **文本润色**：帮助用户优化约球邀请文本
 - 💬 **会话管理**：聊天会话列表、历史记录查询
 - 🔒 **用户隔离**：ThreadLocal实现用户上下文传递，确保数据安全
+- 🔍 **AI搜索**：自然语言搜索约球帖子，支持复杂语义查询（如"明天下午朝阳区适合新手的局"）
+- 🛠️ **AI工具调用**：集成CourtTools和GameTools，AI可主动查询球馆、场地、约球信息
+- 💾 **持久化存储**：DatabaseChatMemory实现聊天记录持久化到MySQL
+
+**技术特点**：
+- 使用 Spring AI OpenAI Starter 兼容阿里云百炼接口
+- MessageChatMemoryAdvisor 实现会话级别的上下文管理
+- Function Calling 机制让AI能够调用外部工具获取实时数据
+- 自定义 DatabaseChatMemory 实现聊天记录的长期存储和检索
 
 ---
 
@@ -278,6 +288,138 @@ File Service (集成在User Service)   │
 - `MinioService` - 文件上传、下载、删除服务
 - `MinioUrlUtil` - 文件访问 URL 生成工具
 - 存储策略：按日期分目录 `/badminton-files/yyyy/MM/dd/uuid_timestamp.ext`
+
+---
+
+## 🤖 AI模块详细架构
+
+### AI服务架构图
+```
+                                    ┌─────────────────────┐
+                                    │   客户端请求         │
+                                    └──────────┬──────────┘
+                                               │
+                                    ┌──────────▼──────────┐
+                                    │  Gateway (JWT验证)   │
+                                    │  注入 X-User-Key     │
+                                    └──────────┬──────────┘
+                                               │
+                        ┌──────────────────────▼──────────────────────┐
+                        │     PlatformAi Service (:8087)              │
+                        │                                             │
+                        │  ┌─────────────────────────────────────┐   │
+                        │  │  PlatformAiController               │   │
+                        │  │  - /polish (文本润色)               │   │
+                        │  │  - /AIservice (智能客服)            │   │
+                        │  │  - /chat-list (会话列表)            │   │
+                        │  │  - /chat-history/{id} (历史记录)    │   │
+                        │  │  - /search-posts (AI搜索帖子)       │   │
+                        │  └──────────────┬──────────────────────┘   │
+                        │                 │                          │
+                        │  ┌──────────────▼──────────────────────┐   │
+                        │  │  Spring AI ChatClient               │   │
+                        │  │  - polishClient (润色专用)          │   │
+                        │  │  - AIserviceClient (客服+工具)      │   │
+                        │  │  - AIsearchClient (搜索专用)        │   │
+                        │  └──────────────┬──────────────────────┘   │
+                        │                 │                          │
+                        │  ┌──────────────▼──────────────────────┐   │
+                        │  │  DatabaseChatMemory                 │   │
+                        │  │  (聊天记录持久化到MySQL)             │   │
+                        │  └──────────────┬──────────────────────┘   │
+                        │                 │                          │
+                        │  ┌──────────────▼──────────────────────┐   │
+                        │  │  AI Tools (Function Calling)        │   │
+                        │  │  - CourtTools (球馆查询工具)        │   │
+                        │  │  - GameTools (约球查询/发布工具)    │   │
+                        │  └──────────────┬──────────────────────┘   │
+                        └─────────────────┼──────────────────────────┘
+                                          │
+                    ┌─────────────────────┼─────────────────────┐
+                    │                     │                     │
+        ┌───────────▼──────────┐ ┌───────▼────────┐ ┌────────▼────────┐
+        │  Court Service       │ │  Game Service  │ │  User Service   │
+        │  (Feign调用)         │ │  (Feign调用)   │ │  (Feign调用)    │
+        └──────────────────────┘ └────────────────┘ └─────────────────┘
+                    
+        ┌─────────────────────────────────────────────────┐
+        │              基础设施层                           │
+        ├──────────────┬──────────────┬───────────────────┤
+        │   Nacos      │   MySQL      │   阿里云百炼       │
+        │  (配置中心)   │  (聊天存储)   │  (qwen3.6-plus)   │
+        └──────────────┴──────────────┴───────────────────┘
+```
+
+### AI核心技术实现
+
+#### 1. Spring AI集成
+- **框架版本**：Spring AI 1.0.0-M6
+- **模型提供商**：阿里云百炼平台（OpenAI兼容接口）
+- **使用模型**：qwen3.6-plus（通义千问）
+- **接入方式**：spring-ai-openai-spring-boot-starter
+
+#### 2. 会话管理
+- **实现方式**：MessageChatMemoryAdvisor + DatabaseChatMemory
+- **上下文传递**：ThreadLocal存储userId，确保用户数据隔离
+- **持久化策略**：聊天记录存储到MySQL的chat_message表
+- **会话标识**：通过chatid参数区分不同对话会话
+
+#### 3. Function Calling（工具调用）
+AI可以通过Function Calling机制主动调用以下工具：
+
+**CourtTools（球馆工具）**：
+- `searchCourts(name, cityName)` - 搜索球馆
+- `searchCourtDetail(courtId)` - 查询球馆详情
+- `searchCourtCourtDetail(courtCourtId)` - 查询场地详情
+
+**GameTools（约球工具）**：
+- `searchGames(cityCode, gameDate, minLevel, maxLevel)` - 查询约球列表
+- `searchGameDetail(inviteId)` - 查询约球详情
+- `publishGame(...)` - 发布约球
+
+#### 4. 自然语言搜索
+- **实现原理**：AI解析用户自然语言 → 提取查询条件 → 调用GameTools搜索
+- **支持语义**：时间（明天下午）、地点（朝阳区）、等级（新手）、其他条件
+- **缓存策略**：Redis缓存解析结果，过期时间30分钟
+
+#### 5. 文本润色
+- **独立客户端**：polishClient（不使用记忆功能）
+- **系统提示词**：PolishSystem.Polish_SYSTEM（定义在常量类）
+- **应用场景**：优化约球邀请文本，使其更吸引人
+
+### AI服务配置要点
+
+#### application.yml关键配置
+```yaml
+spring:
+  ai:
+    openai:
+      api-key: ${DASHSCOPE_API_KEY}  # 阿里云百炼API密钥
+      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      chat:
+        options:
+          model: qwen3.6-plus  # 使用的模型
+          enable_search: false      # 关闭联网搜索
+          enable_thinking: false    # 关闭深度思考
+          incremental_output: true  # 启用增量输出
+```
+
+#### 环境变量要求
+- `DASHSCOPE_API_KEY`：阿里云百炼平台API密钥
+- `DB_PASSWORD`：数据库密码
+- `NACOS_ADDR`：Nacos服务器地址
+
+### AI模块依赖关系
+```
+PlatformAi Service
+  ├── Spring AI (阿里云百炼)
+  ├── MySQL (聊天记录存储)
+  ├── Nacos (配置中心)
+  ├── Redis (搜索缓存)
+  ├── Court Service (Feign调用)
+  ├── Game Service (Feign调用)
+  └── User Service (Feign调用)
+```
 
 ---
 
@@ -544,9 +686,13 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 - [x] 聊天会话列表查询
 - [x] 聊天记录详情查询
 - [x] 用户会话隔离
-- [x] 对话历史持久化
+- [x] 对话历史持久化（MySQL）
+- [x] AI 自然语言搜索帖子
+- [x] AI 工具调用（查询球馆、场地、约球信息）
+- [x] 会话级别上下文管理
 - [ ] 流式输出（SSE）
 - [ ] 自定义 AI 角色设定
+- [ ] 向量数据库集成（用于更智能的语义搜索）
 
 ### ❌ 未实现功能
 - [ ] 验证码发送（需接入第三方服务）
@@ -565,6 +711,9 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 - **接口文档**：`约球搭子平台 - 接口文档.md`
 - **表结构设计**：`表结构.md`
 - **模块化设计**：`约球搭子平台 - 模块化设计方案.md`
+- **AI聊天服务接口文档**：`doc/AI聊天服务接口文档.md`
+- **AI搜索帖子接口文档**：`doc/AI搜索帖子接口文档.md`
+- **AI模块技术架构文档**：`doc/AI模块技术架构文档.md`
 
 ---
 
@@ -617,6 +766,7 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 10. 🔧 **启动前请确保 MySQL 已启动并正确配置**
 11. 📝 **首次运行需先执行 SQL 脚本初始化数据库**
 12. 🤖 **AI 服务需要配置阿里云百炼平台 API Key**（环境变量 `DASHSCOPE_API_KEY`）
+13. 🛠️ **AI工具调用依赖**：确保 court-service 和 game-service 正常运行，AI才能调用相关工具
 
 ### 部署相关
 
@@ -655,5 +805,5 @@ Controller 层 → Service 层 → Mapper 层 → DO 层
 
 ---
 
-*文档版本：v2.1*  
-*最后更新：2026-05-18*
+*文档版本：v2.2*  
+*最后更新：2026-05-19*
